@@ -45,6 +45,10 @@ Set `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL`, `PUBLIC_CLIENT_URL`, `ADMIN_EMAIL
 
 The admin **Reviews & QR** page keeps the external review destination and QR, and also provides an in-app feedback QR. Anyone with the in-app QR can submit a 1–5 star rating with an optional name and comment. Submissions are rate-limited and remain private until an admin approves them; only approved reviews appear at `/review`. Order confirmations also link to the public feedback page.
 
+## Owner logins
+
+Owner accounts have read-only access to their own menu items' orders, statuses, sales, collected payments, and unpaid balances. Set `OWNER_MEHADI_PASSWORD`, `OWNER_SHUVO_PASSWORD`, and `OWNER_SHAKIL_PASSWORD` in the ignored `backend/.env`, then run `npm run seed:owner-logins` once after the role-aware application is deployed. The script stores only password hashes. Do not run it against the shared live database while an older application version is still deployed.
+
 ## Shared local and live data
 
 For the Zumiri-style workflow, set `MONGODB_URI` in the ignored local `backend/.env` to the same Cafe Musafir Atlas database used by Render. Local and live app data then share that database immediately; local orders and menu changes affect the live app without a GitHub push. Use a separate database when you need isolated testing.

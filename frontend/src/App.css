@@ -124,6 +124,14 @@ td { border-bottom: 1px solid #f0ece4; padding: 10px 8px; }
 .order-card-foot > strong { color: var(--green); font-size: 18px; }
 .order-card-foot div { display: flex; gap: 5px; }
 .order-card-foot button, .order-card-foot select { border: 1px solid var(--line); background: #faf8f3; border-radius: 7px; height: 34px; padding: 0 8px; display: inline-flex; align-items: center; gap: 5px; }
+.owner-page-heading { align-items: center; }
+.owner-orders-panel { margin-top: 16px; }
+.owner-orders-heading { margin-bottom: 14px; }
+.owner-orders-heading h2 { margin: 0; }
+.owner-orders-heading p { color: #8b806f; font-size: 13px; margin: 6px 0 0; }
+.owner-order-list { display: grid; gap: 10px; }
+.owner-order-foot { display: flex; justify-content: space-between; gap: 12px; color: #776a59; font-size: 13px; }
+.owner-order-foot strong { color: var(--green); }
 .inline-form { display: flex; gap: 8px; margin-bottom: 14px; }
 .inline-form input { border: 1px solid var(--line); border-radius: 8px; height: 44px; padding: 0 11px; background: white; }
 .card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -236,6 +244,8 @@ td { border-bottom: 1px solid #f0ece4; padding: 10px 8px; }
   .review-settings-panel { grid-template-columns: 1fr; }
   .review-icon { width: 100%; height: 120px; }
   .review-moderation-heading { align-items: flex-start; flex-direction: column; }
+  .owner-page-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+  .owner-order-foot { align-items: flex-start; flex-direction: column; gap: 4px; }
   .toolbar { flex-wrap: wrap; }
   .search-box { width: 100%; }
   .inline-form { flex-direction: column; }

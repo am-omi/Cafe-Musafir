@@ -12,7 +12,13 @@ const adminSchema = new Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, lowercase: true, trim: true, unique: true },
   passwordHash: { type: String, required: true },
-  role: { type: String, enum: ['super_admin'], default: 'super_admin' }
+  role: { type: String, enum: ['super_admin', 'owner'], default: 'super_admin' },
+  owner: {
+    type: Schema.Types.ObjectId,
+    ref: 'Owner',
+    default: null,
+    required: function () { return this.role === 'owner'; }
+  }
 }, { timestamps: true });
 
 const tableSchema = new Schema({

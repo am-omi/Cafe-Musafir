@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CustomerReview } from '../src/models.js';
+import mongoose from 'mongoose';
+import { Admin, CustomerReview } from '../src/models.js';
+import { projectOwnerOrder } from '../src/ownerDashboard.js';
 import { parseReviewInput } from '../src/reviewInput.js';
 
 test('accepts and trims optional review text', () => {
@@ -37,4 +39,49 @@ test('new reviews remain pending until valid moderation', async () => {
 
   const invalid = new CustomerReview({ rating: 6, status: 'published' });
   await assert.rejects(invalid.validate());
+});
+
+test('owner accounts require an owner association', async () => {
+  const account = new Admin({
+    name: 'Owner',
+    email: 'owner@example.test',
+    passwordHash: 'hash',
+    role: 'owner',
+    owner: new mongoose.Types.ObjectId()
+  });
+  await account.validate();
+
+  const unlinked = new Admin({
+    name: 'Owner',
+    email: 'unlinked@example.test',
+    passwordHash: 'hash',
+    role: 'owner'
+  });
+  await assert.rejects(unlinked.validate());
+});
+
+test("owner order projection exposes only that owner's item and revenue fields", () => {
+  const projected = projectOwnerOrder({
+    _id: 'order-1',
+    tokenNumber: 'CM-00001',
+    tableNumber: '02',
+    status: 'preparing',
+    paymentStatus: 'partially_paid',
+    createdAt: new Date('2026-01-01T12:00:00Z'),
+    customerReference: 'private-reference',
+    totalAmount: 100,
+    paidAmount: 50,
+    items: [
+      { owner: 'owner-a', name: 'Milk Tea', quantity: 2, subtotal: 40 },
+      { owner: 'owner-b', name: 'Fuska', quantity: 1, subtotal: 60 }
+    ],
+    ownerBreakdown: [{ owner: 'owner-a', sales: 40, paidAmount: 20, unpaidAmount: 20 }]
+  }, 'owner-a');
+
+  assert.deepEqual(projected.items, [{ name: 'Milk Tea', quantity: 2, subtotal: 40 }]);
+  assert.equal(projected.sales, 40);
+  assert.equal(projected.paid, 20);
+  assert.equal(projected.unpaid, 20);
+  assert.equal('customerReference' in projected, false);
+  assert.equal('totalAmount' in projected, false);
 });

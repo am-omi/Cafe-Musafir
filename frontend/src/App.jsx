@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import {
   BarChart3, Bell, Check, ChevronRight, ClipboardList, Download, ExternalLink,
   LayoutDashboard, LogOut, Menu as MenuIcon, Minus, Plus, QrCode, Search,
-  ShoppingBag, Star, Table2, Trash2, UtensilsCrossed, WalletCards, X
+  RefreshCw, ShoppingBag, Star, Table2, Trash2, UtensilsCrossed, WalletCards, X
 } from 'lucide-react';
 import { io } from 'socket.io-client';
 import api from './api';
@@ -217,7 +217,11 @@ function Login() {
     try {
       const { data } = await api.post('/auth/login', { email, password });
       localStorage.setItem('cm_admin_token', data.token);
-      navigate('/admin');
+      localStorage.setItem('cm_admin_role', data.admin.role || 'super_admin');
+      localStorage.setItem('cm_admin_name', data.admin.name);
+      if (data.admin.ownerId) localStorage.setItem('cm_owner_id', data.admin.ownerId);
+      else localStorage.removeItem('cm_owner_id');
+      navigate(data.admin.role === 'owner' ? '/owner' : '/admin');
     } catch (e) {
       setError(e.response?.data?.error || 'Login failed');
     }
@@ -237,8 +241,12 @@ function Login() {
   );
 }
 
-function Protected({ children }) {
-  return localStorage.getItem('cm_admin_token') ? children : <Navigate to="/admin/login" replace />;
+function Protected({ children, role = 'super_admin' }) {
+  const token = localStorage.getItem('cm_admin_token');
+  const currentRole = localStorage.getItem('cm_admin_role') || 'super_admin';
+  if (!token) return <Navigate to="/admin/login" replace />;
+  if (currentRole !== role) return <Navigate to={currentRole === 'owner' ? '/owner' : '/admin'} replace />;
+  return children;
 }
 
 function AdminLayout() {
@@ -246,6 +254,9 @@ function AdminLayout() {
   const [open, setOpen] = useState(false);
   const logout = () => {
     localStorage.removeItem('cm_admin_token');
+    localStorage.removeItem('cm_admin_role');
+    localStorage.removeItem('cm_admin_name');
+    localStorage.removeItem('cm_owner_id');
     navigate('/admin/login');
   };
   const links = [
@@ -272,7 +283,7 @@ function AdminLayout() {
       <main className="admin-main">
         <header className="admin-topbar">
           <button className="mobile-menu" onClick={() => setOpen(!open)}><MenuIcon /></button>
-          <div><small>Today</small><strong>{new Date().toLocaleDateString('en-BD', { weekday: 'short', month: 'short', day: 'numeric' })}</strong></div>
+          <div><small>{localStorage.getItem('cm_admin_name') || 'Administrator'}</small><strong>{new Date().toLocaleDateString('en-BD', { weekday: 'short', month: 'short', day: 'numeric' })}</strong></div>
           <Bell size={20} />
         </header>
         <Routes>
@@ -349,14 +360,32 @@ function OrderTable({ orders, compact = false }) {
 
 function OrdersPage() {
   const [orders, setOrders] = useState([]);
+  const [tables, setTables] = useState([]);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
-  const load = () => api.get('/admin/orders', { params: { search, status } }).then(({ data }) => setOrders(data)).catch(() => {});
-  useEffect(() => { load(); }, [status]);
+  const [table, setTable] = useState('');
+  const [error, setError] = useState('');
+  const load = async () => {
+    try {
+      const { data } = await api.get('/admin/orders', { params: { search, status, table } });
+      setOrders(data);
+      setError('');
+    } catch (e) {
+      setError(e.response?.data?.error || 'Could not load orders.');
+    }
+  };
+  const loadRef = useRef(load);
+  loadRef.current = load;
+  useEffect(() => { load(); }, [status, table]);
   useEffect(() => {
-    const socket = io(socketUrl);
-    socket.on('orders:new', (order) => setOrders((current) => [order, ...current]));
-    socket.on('orders:update', (order) => setOrders((current) => current.map((item) => item._id === order._id ? order : item)));
+    api.get('/tables')
+      .then(({ data }) => setTables(data))
+      .catch((e) => setError(e.response?.data?.error || 'Could not load table filters.'));
+  }, []);
+  useEffect(() => {
+    const socket = io(socketUrl, { auth: { token: localStorage.getItem('cm_admin_token') } });
+    socket.on('orders:new', () => loadRef.current());
+    socket.on('orders:update', () => loadRef.current());
     return () => socket.disconnect();
   }, []);
   const updateStatus = async (order, nextStatus) => {
@@ -379,7 +408,9 @@ function OrdersPage() {
       <div className="toolbar">
         <div className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && load()} placeholder="Search token" /></div>
         <select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All statuses</option>{['pending','preparing','ready','delivered','cancelled'].map((item) => <option key={item}>{item}</option>)}</select>
+        <select aria-label="Filter by table number" value={table} onChange={(e) => setTable(e.target.value)}><option value="">All tables</option>{tables.map((item) => <option value={item.number} key={item._id}>Table {item.number}</option>)}</select>
       </div>
+      {error && <p className="error-box" role="alert">{error}</p>}
       <div className="orders-list">
         {orders.map((order) => (
           <article className="order-card" key={order._id}>
@@ -393,6 +424,107 @@ function OrdersPage() {
           </article>
         ))}
       </div>
+    </div>
+  );
+}
+
+function OwnerLayout() {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const logout = () => {
+    localStorage.removeItem('cm_admin_token');
+    localStorage.removeItem('cm_admin_role');
+    localStorage.removeItem('cm_admin_name');
+    localStorage.removeItem('cm_owner_id');
+    navigate('/admin/login');
+  };
+
+  return (
+    <div className="admin-shell">
+      <aside className={open ? 'sidebar sidebar--open' : 'sidebar'}>
+        <Brand />
+        <nav><Link to="/owner" onClick={() => setOpen(false)}><LayoutDashboard size={18} /> My dashboard</Link></nav>
+        <button className="logout-button" onClick={logout}><LogOut size={18} /> Log out</button>
+      </aside>
+      <main className="admin-main">
+        <header className="admin-topbar">
+          <button className="mobile-menu" onClick={() => setOpen(!open)}><MenuIcon /></button>
+          <div><small>Owner portal</small><strong>{localStorage.getItem('cm_admin_name') || 'Owner'}</strong></div>
+        </header>
+        <OwnerDashboard />
+      </main>
+    </div>
+  );
+}
+
+function OwnerDashboard() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = async () => {
+    setRefreshing(true);
+    try {
+      const { data: dashboard } = await api.get('/owner/dashboard');
+      setData(dashboard);
+      setError('');
+    } catch (e) {
+      setError(e.response?.data?.error || 'Could not load your owner dashboard.');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+    const interval = window.setInterval(load, 30_000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  if (!data) return <div className="page">{error ? <p className="error-box" role="alert">{error}</p> : <p className="page-loading">Loading your dashboard…</p>}</div>;
+
+  const counts = data.orderCounts || {};
+  const activeOrders = (counts.pending || 0) + (counts.preparing || 0);
+  const metrics = [
+    ['Your sales', formatMoney(data.earnings.sales), 'sales'],
+    ['Collected', formatMoney(data.earnings.paid), 'paid'],
+    ['Unpaid', formatMoney(data.earnings.unpaid), 'unpaid'],
+    ['Orders to prepare', activeOrders, 'orders']
+  ];
+  const statuses = ['pending', 'preparing', 'ready', 'delivered', 'cancelled'];
+
+  return (
+    <div className="page">
+      <div className="page-heading owner-page-heading">
+        <div><p>Owner dashboard · Owner {data.owner.code}</p><h1>Welcome, {data.owner.name}</h1></div>
+        <button className="secondary-button" onClick={load} disabled={refreshing}><RefreshCw size={16} /> {refreshing ? 'Refreshing…' : 'Refresh'}</button>
+      </div>
+      {error && <p className="error-box" role="alert">{error}</p>}
+      <div className="metric-grid">
+        {metrics.map(([label, value, type]) => <article className={`metric-card metric-${type}`} key={label}><p>{label}</p><strong>{value}</strong></article>)}
+      </div>
+      <div className="status-grid owner-status-grid">
+        {statuses.map((status) => <div key={status}><span>{status[0].toUpperCase() + status.slice(1)}</span><strong>{counts[status] || 0}</strong></div>)}
+      </div>
+      <section className="panel owner-orders-panel">
+        <div className="owner-orders-heading"><div><h2>Orders for your menu items</h2><p>Only your items and earnings are shown.</p></div></div>
+        {data.orders.length ? (
+          <div className="owner-order-list">
+            {data.orders.map((order) => (
+              <article className="order-card" key={order.id}>
+                <div className="order-card-head">
+                  <div><strong>{order.tokenNumber}</strong><span>Table {order.tableNumber} · {new Date(order.createdAt).toLocaleString('en-BD')}</span></div>
+                  <span className={`status status-${order.status}`}>{order.status}</span>
+                </div>
+                <div className="order-items">
+                  {order.items.map((item, index) => <div key={`${item.name}-${index}`}><span>{item.name} × {item.quantity}</span><strong>{formatMoney(item.subtotal)}</strong></div>)}
+                </div>
+                <div className="owner-order-foot"><span>Payment: {order.paymentStatus.replace('_', ' ')}</span><strong>Your sales: {formatMoney(order.sales)}</strong></div>
+              </article>
+            ))}
+          </div>
+        ) : <p className="empty-state">No orders for your items yet.</p>}
+      </section>
     </div>
   );
 }
@@ -725,6 +857,7 @@ export default function App() {
         <Route path="/review" element={<PublicReviewPage />} />
         <Route path="/admin/login" element={<Login />} />
         <Route path="/admin/*" element={<Protected><AdminLayout /></Protected>} />
+        <Route path="/owner/*" element={<Protected role="owner"><OwnerLayout /></Protected>} />
         <Route path="*" element={<Navigate to="/admin/login" replace />} />
       </Routes>
     </BrowserRouter>

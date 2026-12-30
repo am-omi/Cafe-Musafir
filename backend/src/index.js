@@ -17,6 +17,7 @@ import {
   ReviewSettings, CustomerReview, Counter
 } from './models.js';
 import { parseReviewInput } from './reviewInput.js';
+import { projectOwnerOrder } from './ownerDashboard.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -44,11 +45,38 @@ const auth = (req, res, next) => {
   if (!token) return res.status(401).json({ error: 'Authentication required' });
   try {
     req.admin = jwt.verify(token, JWT_SECRET);
+    if (req.admin.role !== 'super_admin') return res.status(403).json({ error: 'Administrator access required' });
     next();
   } catch {
     res.status(401).json({ error: 'Invalid or expired session' });
   }
 };
+
+const ownerAuth = (req, res, next) => {
+  const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
+  if (!token) return res.status(401).json({ error: 'Authentication required' });
+  try {
+    const identity = jwt.verify(token, JWT_SECRET);
+    if (identity.role !== 'owner' || !identity.ownerId) {
+      return res.status(403).json({ error: 'Owner access required' });
+    }
+    req.ownerId = identity.ownerId;
+    next();
+  } catch {
+    res.status(401).json({ error: 'Invalid or expired session' });
+  }
+};
+
+io.use((socket, next) => {
+  const token = socket.handshake.auth?.token;
+  if (!token) return next();
+  try {
+    socket.data.identity = jwt.verify(token, JWT_SECRET);
+    next();
+  } catch {
+    next(new Error('Invalid or expired session'));
+  }
+});
 
 const publicUrl = (path) => {
   const base = process.env.PUBLIC_CLIENT_URL || process.env.CLIENT_URL || 'http://localhost:5173';
@@ -85,8 +113,26 @@ app.post('/api/auth/login', async (req, res, next) => {
     if (!admin || !(await bcrypt.compare(password, admin.passwordHash))) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
-    const token = jwt.sign({ sub: admin._id, role: admin.role }, JWT_SECRET, { expiresIn: '12h' });
-    res.json({ token, admin: { id: admin._id, name: admin.name, email: admin.email } });
+    const role = admin.role || 'super_admin';
+    let owner = null;
+    if (role === 'owner') {
+      owner = await Owner.findById(admin.owner).select('name code');
+      if (!owner) return res.status(401).json({ error: 'Owner account is not configured' });
+    }
+    const identity = { sub: admin._id, role };
+    if (owner) identity.ownerId = owner._id;
+    const token = jwt.sign(identity, JWT_SECRET, { expiresIn: '12h' });
+    res.json({
+      token,
+      admin: {
+        id: admin._id,
+        name: owner?.name || admin.name,
+        email: admin.email,
+        role,
+        ownerId: owner?._id,
+        ownerCode: owner?.code
+      }
+    });
   } catch (error) { next(error); }
 });
 
@@ -383,7 +429,7 @@ app.post('/api/orders', async (req, res, next) => {
     }
     if (!order) return res.status(503).json({ error: 'Could not allocate a unique token. Please try again.' });
 
-    io.emit('orders:new', order);
+    io.to('admins').emit('orders:new', order);
     res.status(201).json(order);
   } catch (error) { next(error); }
 });
@@ -445,7 +491,7 @@ app.patch('/api/admin/orders/:id/status', auth, async (req, res, next) => {
     order.status = req.body.status;
     if (req.body.status === 'cancelled') order.cancellationReason = req.body.reason || 'Cancelled by admin';
     await order.save();
-    io.emit('orders:update', order);
+    io.to('admins').emit('orders:update', order);
     io.to(order.customerReference).emit('order:update', order);
     res.json(order);
   } catch (error) { next(error); }
@@ -478,7 +524,7 @@ app.post('/api/admin/orders/:id/payment', auth, async (req, res, next) => {
     }));
     await order.save();
     await Payment.create({ order: order._id, amount: recordedAmount, method: order.paymentMethod });
-    io.emit('orders:update', order);
+    io.to('admins').emit('orders:update', order);
     res.json(order);
   } catch (error) { next(error); }
 });
@@ -530,6 +576,41 @@ app.get('/api/admin/dashboard', auth, async (_req, res, next) => {
   } catch (error) { next(error); }
 });
 
+app.get('/api/owner/dashboard', ownerAuth, async (req, res, next) => {
+  try {
+    const owner = await Owner.findById(req.ownerId).select('name code active').lean();
+    if (!owner || !owner.active) return res.status(404).json({ error: 'Owner account is not active.' });
+
+    const [salesRows, statusRows, recentOrders] = await Promise.all([
+      Order.aggregate([
+        { $unwind: '$ownerBreakdown' },
+        { $match: { status: { $ne: 'cancelled' }, 'ownerBreakdown.owner': owner._id } },
+        { $group: {
+          _id: null,
+          sales: { $sum: '$ownerBreakdown.sales' },
+          paid: { $sum: '$ownerBreakdown.paidAmount' },
+          unpaid: { $sum: '$ownerBreakdown.unpaidAmount' }
+        } }
+      ]),
+      Order.aggregate([
+        { $match: { 'items.owner': owner._id } },
+        { $group: { _id: '$status', count: { $sum: 1 } } }
+      ]),
+      Order.find({ 'items.owner': owner._id }).sort({ createdAt: -1 }).limit(100).lean()
+    ]);
+
+    const orderCounts = Object.fromEntries(statusRows.map(({ _id, count }) => [_id, count]));
+    const orders = recentOrders.map((order) => projectOwnerOrder(order, owner._id));
+
+    res.json({
+      owner: { name: owner.name, code: owner.code },
+      earnings: salesRows[0] || { sales: 0, paid: 0, unpaid: 0 },
+      orderCounts,
+      orders
+    });
+  } catch (error) { next(error); }
+});
+
 app.get('/api/admin/reports', auth, async (req, res, next) => {
   try {
     const filter = { status: { $ne: 'cancelled' } };
@@ -575,6 +656,7 @@ if (isProduction) {
 }
 
 io.on('connection', socket => {
+  if (socket.data.identity?.role === 'super_admin') socket.join('admins');
   socket.on('customer:join', reference => {
     if (typeof reference === 'string' && /^[a-zA-Z0-9_-]{16,64}$/.test(reference)) {
       socket.join(reference);
