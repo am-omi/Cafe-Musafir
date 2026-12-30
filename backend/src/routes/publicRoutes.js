@@ -3,12 +3,12 @@ import * as authController from '../controllers/authController.js';
 import * as orderController from '../controllers/orderController.js';
 import * as productController from '../controllers/productController.js';
 import * as reviewController from '../controllers/reviewController.js';
-import { reviewSubmissionLimiter } from '../middleware/rateLimits.js';
+import { loginLimiter, reviewSubmissionLimiter } from '../middleware/rateLimits.js';
 
 const router = Router();
 
 router.get('/health', (_req, res) => res.json({ ok: true, service: 'Cafe Musafir API' }));
-router.post('/auth/login', authController.login);
+router.post('/auth/login', loginLimiter, authController.login);
 
 router.get('/menu/:qrIdentifier', productController.getMenu);
 router.get('/products', productController.listActiveProducts);

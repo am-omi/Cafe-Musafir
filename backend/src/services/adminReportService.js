@@ -1,6 +1,9 @@
 import mongoose from 'mongoose';
+import { ORDER_STATUSES } from '../constants/orders.js';
 import { Order } from '../models/index.js';
-import { toDateKey } from '../utils/dates.js';
+import { endOfDay, startOfDay, toDateKey } from '../utils/dates.js';
+import { HttpError } from '../utils/HttpError.js';
+import { projectOwnerOrder } from './ownerReportService.js';
 
 const RECENT_ORDER_LIMIT = 8;
 const NOT_CANCELLED = { status: { $ne: 'cancelled' } };
@@ -20,26 +23,35 @@ const getSalesByOwner = () => Order.aggregate([
   { $sort: { name: 1 } }
 ]);
 
+const getStatusTotals = () => Order.aggregate([
+  { $group: {
+    _id: '$status',
+    orders: { $sum: 1 },
+    sales: { $sum: '$totalAmount' },
+    paid: { $sum: '$paidAmount' },
+    unpaid: { $sum: '$remainingAmount' }
+  } }
+]);
+
 export async function getAdminDashboard() {
-  const [recentOrders, ownerSales, activeOrders, cancelled] = await Promise.all([
+  const [recentOrders, ownerSales, statusTotals] = await Promise.all([
     Order.find().sort({ createdAt: -1 }).limit(RECENT_ORDER_LIMIT),
     getSalesByOwner(),
-    Order.find(NOT_CANCELLED),
-    Order.countDocuments({ status: 'cancelled' })
+    getStatusTotals()
   ]);
-  const countStatus = (status) => activeOrders.filter((order) => order.status === status).length;
+  const activeTotals = statusTotals.filter(({ _id }) => _id !== 'cancelled');
+  const statusCounts = Object.fromEntries(ORDER_STATUSES.map((status) => [
+    status,
+    statusTotals.find(({ _id }) => _id === status)?.orders ?? 0
+  ]));
 
   return {
     stats: {
-      totalOrders: activeOrders.length,
-      pending: countStatus('pending'),
-      preparing: countStatus('preparing'),
-      ready: countStatus('ready'),
-      delivered: countStatus('delivered'),
-      cancelled,
-      totalSales: sumBy(activeOrders, 'totalAmount'),
-      paidAmount: sumBy(activeOrders, 'paidAmount'),
-      unpaidAmount: sumBy(activeOrders, 'remainingAmount')
+      totalOrders: sumBy(activeTotals, 'orders'),
+      ...statusCounts,
+      totalSales: sumBy(activeTotals, 'sales'),
+      paidAmount: sumBy(activeTotals, 'paid'),
+      unpaidAmount: sumBy(activeTotals, 'unpaid')
     },
     ownerSales,
     recentOrders
@@ -64,28 +76,46 @@ function summarizeDays(orders) {
     const date = toDateKey(order.createdAt);
     const row = days.get(date) || { date, orders: 0, sales: 0 };
     row.orders += 1;
-    row.sales += order.totalAmount;
+    row.sales += order.sales;
     days.set(date, row);
   }
   return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+const projectWholeOrder = (order) => ({
+  createdAt: order.createdAt,
+  items: order.items,
+  sales: order.totalAmount,
+  paid: order.paidAmount,
+  unpaid: order.remainingAmount
+});
+
+// Product IDs are kept because two products may share a name.
+const projectOwnerShare = (order, owner) => ({
+  ...projectOwnerOrder(order, owner),
+  items: order.items.filter((item) => String(item.owner) === String(owner))
+});
+
 export async function getAdminReport({ owner, from, to }) {
+  if (owner && !mongoose.isValidObjectId(owner)) throw new HttpError(400, 'Invalid owner filter.');
+
   const filter = { ...NOT_CANCELLED };
-  if (owner) filter['ownerBreakdown.owner'] = new mongoose.Types.ObjectId(owner);
+  if (owner) filter['ownerBreakdown.owner'] = owner;
   if (from || to) {
     filter.createdAt = {
-      ...(from && { $gte: new Date(from) }),
-      ...(to && { $lte: new Date(`${to}T23:59:59.999Z`) })
+      ...(from && { $gte: startOfDay(from) }),
+      ...(to && { $lte: endOfDay(to) })
     };
   }
-  const orders = await Order.find(filter).sort({ createdAt: -1 });
+  const sourceOrders = await Order.find(filter).sort({ createdAt: -1 }).lean();
+  // One order can contain several owners' items, so count only the selected owner's share.
+  const orders = sourceOrders.map((order) => (owner ? projectOwnerShare(order, owner) : projectWholeOrder(order)));
 
   return {
     orders: orders.length,
-    sales: sumBy(orders, 'totalAmount'),
-    paid: sumBy(orders, 'paidAmount'),
-    unpaid: sumBy(orders, 'remainingAmount'),
+    sales: sumBy(orders, 'sales'),
+    paid: sumBy(orders, 'paid'),
+    unpaid: sumBy(orders, 'unpaid'),
     products: summarizeProducts(orders),
     daily: summarizeDays(orders)
   };

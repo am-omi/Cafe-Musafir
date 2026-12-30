@@ -3,10 +3,12 @@ import mongoose from 'mongoose';
 import { MAX_ITEM_QUANTITY, NOTIFICATION_TYPES, ORDER_STATUSES } from '../constants/orders.js';
 import { Counter, Notification, Order, Product, Table } from '../models/index.js';
 import { emitToAdmins, emitToCustomer } from '../sockets/index.js';
+import { escapeRegex } from '../utils/escapeRegex.js';
 import { HttpError } from '../utils/HttpError.js';
 
 const DUPLICATE_KEY_CODE = 11000;
 const MAX_TOKEN_ATTEMPTS = 5;
+const MAX_UPDATE_ATTEMPTS = 10;
 const ORDER_LIST_LIMIT = 500;
 
 async function nextTokenNumber() {
@@ -103,11 +105,25 @@ export async function getOrderById(id) {
   return order;
 }
 
+/** Applies a change to the latest order, retrying if someone else saved it first. */
+export async function updateOrder(id, applyChange) {
+  for (let attempt = 0; attempt < MAX_UPDATE_ATTEMPTS; attempt += 1) {
+    const order = await getOrderById(id);
+    applyChange(order);
+    try {
+      return await order.save();
+    } catch (error) {
+      if (!(error instanceof mongoose.Error.VersionError)) throw error;
+    }
+  }
+  throw new HttpError(409, 'This order is being updated by someone else. Please try again.');
+}
+
 export function listOrders({ status, table, search, owner }) {
   const filter = {};
   if (status) filter.status = status;
   if (table) filter.tableNumber = table;
-  if (search) filter.tokenNumber = { $regex: search, $options: 'i' };
+  if (search) filter.tokenNumber = { $regex: escapeRegex(String(search)), $options: 'i' };
   if (owner) {
     if (!mongoose.isValidObjectId(owner)) throw new HttpError(400, 'Invalid owner filter.');
     filter.$or = [{ 'items.owner': owner }, { 'ownerBreakdown.owner': owner }];
@@ -118,10 +134,10 @@ export function listOrders({ status, table, search, owner }) {
 
 export async function updateOrderStatus(id, { status, reason }) {
   if (!ORDER_STATUSES.includes(status)) throw new HttpError(400, 'Invalid order status');
-  const order = await getOrderById(id);
-  order.status = status;
-  if (status === 'cancelled') order.cancellationReason = reason || 'Cancelled by admin';
-  await order.save();
+  const order = await updateOrder(id, (current) => {
+    current.status = status;
+    if (status === 'cancelled') current.cancellationReason = reason || 'Cancelled by admin';
+  });
   emitToAdmins('orders:update', order);
   emitToCustomer(order.customerReference, 'order:update', order);
   return order;

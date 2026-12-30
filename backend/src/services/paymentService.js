@@ -2,7 +2,7 @@ import { Payment } from '../models/index.js';
 import { emitToAdmins } from '../sockets/index.js';
 import { HttpError } from '../utils/HttpError.js';
 import { roundMoney } from '../utils/money.js';
-import { getOrderById } from './orderService.js';
+import { updateOrder } from './orderService.js';
 
 function getPaymentStatus(paidAmount, remainingAmount) {
   if (remainingAmount === 0) return 'paid';
@@ -23,20 +23,24 @@ export async function recordPayment(orderId, input) {
   const amount = Number(input.amount);
   if (!Number.isFinite(amount) || amount <= 0) throw new HttpError(400, 'Valid payment amount is required');
 
-  const order = await getOrderById(orderId);
-  const recordedAmount = Math.min(amount, Math.max(0, order.totalAmount - order.paidAmount));
-  const paidAmount = order.paidAmount + recordedAmount;
-  const remainingAmount = Math.max(0, order.totalAmount - paidAmount);
+  let recordedAmount = 0;
+  const order = await updateOrder(orderId, (current) => {
+    const balance = Math.max(0, current.totalAmount - current.paidAmount);
+    if (balance === 0) throw new HttpError(409, 'This order is already fully paid.');
 
-  order.set({
-    paidAmount,
-    remainingAmount,
-    paymentStatus: getPaymentStatus(paidAmount, remainingAmount),
-    paymentMethod: input.method || 'cash',
-    paymentTimestamp: new Date(),
-    ownerBreakdown: allocateToOwners(order, paidAmount)
+    recordedAmount = Math.min(amount, balance);
+    const paidAmount = current.paidAmount + recordedAmount;
+    const remainingAmount = Math.max(0, current.totalAmount - paidAmount);
+    current.set({
+      paidAmount,
+      remainingAmount,
+      paymentStatus: getPaymentStatus(paidAmount, remainingAmount),
+      paymentMethod: input.method || 'cash',
+      paymentTimestamp: new Date(),
+      ownerBreakdown: allocateToOwners(current, paidAmount)
+    });
   });
-  await order.save();
+
   await Payment.create({ order: order._id, amount: recordedAmount, method: order.paymentMethod });
   emitToAdmins('orders:update', order);
   return order;

@@ -38,6 +38,6 @@ const orderSchema = new Schema({
   cancellationReason: { type: String, default: '' },
   customerReference: { type: String, required: true, unique: true, index: true },
   submittedBy: { type: String, default: 'customer' }
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 
 export const Order = mongoose.model('Order', orderSchema);
