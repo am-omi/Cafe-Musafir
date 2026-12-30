@@ -9,7 +9,7 @@ import { io } from 'socket.io-client';
 import api from './api';
 import './App.css';
 
-const socketUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
+const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
 
 function formatMoney(value) {
   return `৳${Number(value || 0).toLocaleString('en-BD')}`;
