@@ -93,10 +93,13 @@ async function addToRunningOrder(sessionToken, { table, items, idempotencyKey })
     const mergedItems = mergeItems([...current.items.map((item) => item.toObject()), ...items]);
     current.set({
       items: mergedItems,
-      ...calculateBill(mergedItems, current.paidAmount),
-      table: table._id,
-      tableNumber: table.number
+      ...calculateBill(mergedItems, current.paidAmount)
     });
+    // Update table if provided (for table-based ordering)
+    if (table) {
+      current.table = table._id;
+      current.tableNumber = table.number;
+    }
     // The kitchen has new work even if everything so far was finished.
     if (['ready', 'delivered'].includes(current.status)) current.status = 'pending';
     if (idempotencyKey) current.requestKeys.push(idempotencyKey);
@@ -114,8 +117,7 @@ async function createOrder({ table, items, idempotencyKey }) {
     try {
       const order = await Order.create({
         tokenNumber: await nextTokenNumber(),
-        table: table._id,
-        tableNumber: table.number,
+        ...(table && { table: table._id, tableNumber: table.number }),
         items,
         ...calculateBill(items),
         customerReference: crypto.randomBytes(24).toString('hex'),
@@ -144,8 +146,12 @@ export async function placeOrder({ qrIdentifier, items: cartItems, idempotencyKe
     if (repeated) return repeated;
   }
 
-  const table = await Table.findOne({ qrIdentifier: String(qrIdentifier), active: true });
-  if (!table) throw new HttpError(404, 'Invalid or inactive table QR');
+  // Table is optional - if provided, validate it
+  let table = null;
+  if (qrIdentifier) {
+    table = await Table.findOne({ qrIdentifier: String(qrIdentifier), active: true });
+    if (!table) throw new HttpError(404, 'Invalid or inactive table QR');
+  }
 
   const productsById = await loadCartProducts(cartItems);
   const items = mergeItems(cartItems.map((cartItem) => createItemSnapshot(cartItem, productsById)));

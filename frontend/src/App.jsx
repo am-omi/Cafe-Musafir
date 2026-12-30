@@ -3,6 +3,7 @@ import { ROLES } from './constants/roles';
 import LoginPage from './features/auth/LoginPage';
 import ProtectedRoute from './features/auth/ProtectedRoute';
 import CustomerOrderPage from './features/customer/CustomerOrderPage';
+import PublicMenuPage from './features/customer/PublicMenuPage';
 import DashboardPage from './features/dashboard/DashboardPage';
 import OrdersPage from './features/orders/OrdersPage';
 import OwnerDashboardPage from './features/owner/OwnerDashboardPage';
@@ -19,6 +20,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public menu - customers order here */}
+        <Route path="/" element={<PublicMenuPage />} />
+        <Route path="/menu" element={<PublicMenuPage />} />
         <Route path="/order/:qrIdentifier" element={<CustomerOrderPage />} />
         <Route path="/review" element={<PublicReviewPage />} />
         <Route path="/admin/login" element={<LoginPage />} />
@@ -37,7 +41,7 @@ export default function App() {
           <Route path="reports" element={<OwnerReportPage />} />
         </Route>
 
-        <Route path="*" element={<Navigate to="/admin/login" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );
