@@ -46,21 +46,22 @@ export async function placeOrder(body, idempotencyKey) {
 }
 
 export const getOrderByReference = (customerReference) =>
-  client.get(`/orders/${customerReference}`);
+  client.get(`/orders/${customerReference}`).then(({ data }) => data);
 
 export const getOrderTokenUrl = (customerReference) =>
   `/api/orders/${customerReference}/token.png`;
 
-export const getOrders = (params) => client.get('/admin/orders', params);
+export const getOrders = (params) =>
+  client.get('/admin/orders', { params }).then(({ data }) => data);
 
 export const updateOrderStatus = (id, status, reason) =>
-  client.patch(`/admin/orders/${id}/status`, { status, reason });
+  client.patch(`/admin/orders/${id}/status`, { status, reason }).then(({ data }) => data);
 
 export const recordPayment = (id, amount, method = 'cash') =>
-  client.post(`/admin/orders/${id}/payment`, { amount, method });
+  client.post(`/admin/orders/${id}/payment`, { amount, method }).then(({ data }) => data);
 
 export const markOrderPaid = (id, expectedAmount) =>
-  client.post(`/admin/orders/${id}/mark-paid`, { expectedAmount });
+  client.post(`/admin/orders/${id}/mark-paid`, { expectedAmount }).then(({ data }) => data);
 
 export const notifyCustomer = (id, message) =>
-  client.post(`/admin/orders/${id}/notify`, { message });
+  client.post(`/admin/orders/${id}/notify`, { message }).then(({ data }) => data);
