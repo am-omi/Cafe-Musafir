@@ -1,9 +1,9 @@
-import 'dotenv/config';
-import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { Admin, Owner, Table, Product, ReviewSettings } from './models.js';
+import { connectDatabase, disconnectDatabase } from '../config/database.js';
+import { REVIEW_SETTINGS_KEY } from '../constants/reviews.js';
+import { Admin, Owner, Table, Product, ReviewSettings } from '../models/index.js';
 
-await mongoose.connect(process.env.MONGODB_URI);
+await connectDatabase();
 
 const owners = [
   { code: 1, name: 'Mehadi' },
@@ -57,10 +57,10 @@ for (const { ownerCode, ...product } of products) {
 }
 
 await ReviewSettings.findOneAndUpdate(
-  { qrIdentifier: 'cafe-musafir-review' },
+  { qrIdentifier: REVIEW_SETTINGS_KEY },
   { url: process.env.REVIEW_URL || 'https://www.google.com/maps' },
   { upsert: true }
 );
 
 console.log('Café Musafir seed completed.');
-await mongoose.disconnect();
+await disconnectDatabase();

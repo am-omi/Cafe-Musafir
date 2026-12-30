@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import mongoose from 'mongoose';
-import { Admin, Owner, OwnerAccount, Product, Table } from '../../src/models.js';
+import { Admin, Owner, OwnerAccount, Product, Table } from '../../src/models/index.js';
 
-const SERVER_ENTRY = fileURLToPath(new URL('../../src/index.js', import.meta.url));
+const SERVER_ENTRY = fileURLToPath(new URL('../../src/server.js', import.meta.url));
 const STARTUP_TIMEOUT_MS = 20_000;
 
 export const ADMIN_LOGIN = { email: 'admin@example.test', password: 'admin-password' };

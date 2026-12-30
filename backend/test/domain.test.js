@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import mongoose from 'mongoose';
-import { CustomerReview, OwnerAccount } from '../src/models.js';
-import { projectOwnerOrder } from '../src/ownerDashboard.js';
-import { parseReviewInput } from '../src/reviewInput.js';
+import { CustomerReview, OwnerAccount } from '../src/models/index.js';
+import { projectOwnerOrder } from '../src/services/ownerReportService.js';
+import { parseReviewInput } from '../src/validators/reviewValidator.js';
 
 test('accepts and trims optional review text', () => {
   assert.deepEqual(parseReviewInput({

@@ -1,7 +1,7 @@
-import 'dotenv/config';
-import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { Admin, OwnerAccount, Owner } from './models.js';
+import mongoose from 'mongoose';
+import { connectDatabase, disconnectDatabase } from '../config/database.js';
+import { Admin, OwnerAccount, Owner } from '../models/index.js';
 
 const accounts = [
   { code: 1, name: 'Mehadi', email: 'mehadi@cafemusafir.com', passwordKey: 'OWNER_MEHADI_PASSWORD' },
@@ -21,7 +21,7 @@ if (invalidPasswords.length) {
 }
 
 try {
-  await mongoose.connect(process.env.MONGODB_URI);
+  await connectDatabase();
   for (const account of accounts) {
     const owner = await Owner.findOne({ code: account.code });
     if (!owner) throw new Error(`Owner record with code ${account.code} is missing; run the main seed first.`);
@@ -52,5 +52,5 @@ try {
   console.error(`Owner account setup failed: ${error.message}`);
   process.exitCode = 1;
 } finally {
-  if (mongoose.connection.readyState) await mongoose.disconnect();
+  if (mongoose.connection.readyState) await disconnectDatabase();
 }

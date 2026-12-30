@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { io } from 'socket.io-client';
-import { Payment } from '../src/models.js';
+import { Payment } from '../src/models/index.js';
 import { ADMIN_LOGIN, OWNER_LOGIN, startTestServer } from './helpers/testServer.js';
 
 let app;

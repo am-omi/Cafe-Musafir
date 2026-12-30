@@ -1,0 +1,44 @@
+import { Router } from 'express';
+import * as orderController from '../controllers/orderController.js';
+import * as ownerController from '../controllers/ownerController.js';
+import * as productController from '../controllers/productController.js';
+import * as reportController from '../controllers/reportController.js';
+import * as reviewController from '../controllers/reviewController.js';
+import * as tableController from '../controllers/tableController.js';
+import { requireAdmin } from '../middleware/auth.js';
+
+const router = Router();
+
+// Only these paths are guarded, so public routes sharing a prefix stay open.
+router.use(['/admin', '/owners', '/tables', '/review'], requireAdmin);
+
+router.get('/admin/dashboard', reportController.getDashboard);
+router.get('/admin/reports', reportController.getReport);
+
+router.get('/admin/orders', orderController.listOrders);
+router.patch('/admin/orders/:id/status', orderController.updateOrderStatus);
+router.post('/admin/orders/:id/payment', orderController.recordPayment);
+router.post('/admin/orders/:id/notify', orderController.notifyCustomer);
+
+router.get('/admin/products', productController.listAllProducts);
+router.post('/products', requireAdmin, productController.createProduct);
+router.patch('/products/:id', requireAdmin, productController.updateProduct);
+router.delete('/products/:id', requireAdmin, productController.deleteProduct);
+
+router.get('/admin/reviews', reviewController.listReviews);
+router.patch('/admin/reviews/:id/status', reviewController.moderateReview);
+router.get('/review', reviewController.getSettings);
+router.put('/review', reviewController.updateSettings);
+router.get('/review/qr', reviewController.downloadExternalReviewQr);
+router.get('/review/feedback-qr', reviewController.downloadFeedbackQr);
+
+router.get('/owners', ownerController.listOwners);
+
+router.get('/tables', tableController.listTables);
+router.post('/tables', tableController.createTable);
+router.patch('/tables/:id', tableController.updateTable);
+router.delete('/tables/:id', tableController.deleteTable);
+router.post('/tables/:id/regenerate', tableController.regenerateTableQr);
+router.get('/tables/:id/qr', tableController.downloadTableQr);
+
+export default router;
