@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import mongoose from 'mongoose';
-import { Admin, CustomerReview } from '../src/models.js';
+import { CustomerReview, OwnerAccount } from '../src/models.js';
 import { projectOwnerOrder } from '../src/ownerDashboard.js';
 import { parseReviewInput } from '../src/reviewInput.js';
 
@@ -42,20 +42,18 @@ test('new reviews remain pending until valid moderation', async () => {
 });
 
 test('owner accounts require an owner association', async () => {
-  const account = new Admin({
+  const account = new OwnerAccount({
     name: 'Owner',
     email: 'owner@example.test',
     passwordHash: 'hash',
-    role: 'owner',
     owner: new mongoose.Types.ObjectId()
   });
   await account.validate();
 
-  const unlinked = new Admin({
+  const unlinked = new OwnerAccount({
     name: 'Owner',
     email: 'unlinked@example.test',
-    passwordHash: 'hash',
-    role: 'owner'
+    passwordHash: 'hash'
   });
   await assert.rejects(unlinked.validate());
 });

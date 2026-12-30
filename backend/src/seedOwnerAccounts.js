@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { Admin, Owner } from './models.js';
+import { Admin, OwnerAccount, Owner } from './models.js';
 
 const accounts = [
   { code: 1, name: 'Mehadi', email: 'mehadi@cafemusafir.com', passwordKey: 'OWNER_MEHADI_PASSWORD' },
@@ -26,20 +26,23 @@ try {
     const owner = await Owner.findOne({ code: account.code });
     if (!owner) throw new Error(`Owner record with code ${account.code} is missing; run the main seed first.`);
 
-    const existing = await Admin.findOne({ email: account.email });
-    if (existing && (existing.role !== 'owner' || String(existing.owner) !== String(owner._id))) {
-      throw new Error(`Refusing to replace an unrelated account for ${account.email}.`);
+    if (await Admin.exists({ email: account.email })) {
+      throw new Error(`Refusing to create an owner account that conflicts with an administrator: ${account.email}.`);
+    }
+    const existing = await OwnerAccount.findOne({ email: account.email });
+    if (existing && String(existing.owner) !== String(owner._id)) {
+      throw new Error(`Owner account email is already linked to a different owner: ${account.email}.`);
     }
 
     const passwordHash = await bcrypt.hash(process.env[account.passwordKey], 12);
-    await Admin.findOneAndUpdate(
+    await OwnerAccount.findOneAndUpdate(
       { email: account.email },
       {
         name: account.name,
         email: account.email,
         passwordHash,
-        role: 'owner',
-        owner: owner._id
+        owner: owner._id,
+        active: true
       },
       { upsert: true, new: true, runValidators: true }
     );

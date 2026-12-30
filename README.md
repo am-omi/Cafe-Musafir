@@ -47,7 +47,7 @@ The admin **Reviews & QR** page keeps the external review destination and QR, an
 
 ## Owner logins
 
-Owner accounts have read-only access to their own menu items' orders, statuses, sales, collected payments, and unpaid balances. Set `OWNER_MEHADI_PASSWORD`, `OWNER_SHUVO_PASSWORD`, and `OWNER_SHAKIL_PASSWORD` in the ignored `backend/.env`, then run `npm run seed:owner-logins` once after the role-aware application is deployed. The script stores only password hashes. Do not run it against the shared live database while an older application version is still deployed.
+Owner accounts have read-only access to their own menu items' orders, statuses, sales, collected payments, and unpaid balances. Set `OWNER_MEHADI_PASSWORD`, `OWNER_SHUVO_PASSWORD`, and `OWNER_SHAKIL_PASSWORD` in the ignored `backend/.env`, then run `npm run seed:owner-logins`. Owner credentials are stored separately from administrator accounts, and the script stores only password hashes.
 
 ## Shared local and live data
 

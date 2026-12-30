@@ -13,7 +13,7 @@ import QRCode from 'qrcode';
 import sharp from 'sharp';
 import { Server } from 'socket.io';
 import {
-  Admin, Owner, Table, Product, Order, Payment, Notification,
+  Admin, OwnerAccount, Owner, Table, Product, Order, Payment, Notification,
   ReviewSettings, CustomerReview, Counter
 } from './models.js';
 import { parseReviewInput } from './reviewInput.js';
@@ -108,29 +108,38 @@ app.get('/api/health', (_req, res) => res.json({ ok: true, service: 'Cafe Musafi
 app.post('/api/auth/login', async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
-    const admin = await Admin.findOne({ email: String(email).toLowerCase().trim() });
-    if (!admin || !(await bcrypt.compare(password, admin.passwordHash))) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
+      return res.status(400).json({ error: 'Email and password are required' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const admin = await Admin.findOne({ email: normalizedEmail });
+    if (admin && await bcrypt.compare(password, admin.passwordHash)) {
+      const token = jwt.sign({ sub: admin._id, role: 'super_admin' }, JWT_SECRET, { expiresIn: '12h' });
+      return res.json({
+        token,
+        admin: { id: admin._id, name: admin.name, email: admin.email, role: 'super_admin' }
+      });
+    }
+
+    const ownerAccount = await OwnerAccount.findOne({ email: normalizedEmail });
+    if (!ownerAccount || !(await bcrypt.compare(password, ownerAccount.passwordHash))) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
-    const role = admin.role || 'super_admin';
-    let owner = null;
-    if (role === 'owner') {
-      owner = await Owner.findById(admin.owner).select('name code');
-      if (!owner) return res.status(401).json({ error: 'Owner account is not configured' });
-    }
-    const identity = { sub: admin._id, role };
-    if (owner) identity.ownerId = owner._id;
+    const owner = await Owner.findById(ownerAccount.owner).select('name code active');
+    if (!ownerAccount.active || !owner?.active) return res.status(401).json({ error: 'Invalid email or password' });
+
+    const identity = { sub: ownerAccount._id, role: 'owner', ownerId: owner._id };
     const token = jwt.sign(identity, JWT_SECRET, { expiresIn: '12h' });
     res.json({
       token,
       admin: {
-        id: admin._id,
-        name: owner?.name || admin.name,
-        email: admin.email,
-        role,
-        ownerId: owner?._id,
-        ownerCode: owner?.code
+        id: ownerAccount._id,
+        name: owner.name,
+        email: ownerAccount.email,
+        role: 'owner',
+        ownerId: owner._id,
+        ownerCode: owner.code
       }
     });
   } catch (error) { next(error); }
