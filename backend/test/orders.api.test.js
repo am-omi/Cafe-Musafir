@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { io } from 'socket.io-client';
+import { Payment } from '../src/models.js';
+import { ADMIN_LOGIN, OWNER_LOGIN, startTestServer } from './helpers/testServer.js';
+
+let app;
+let adminToken;
+let ownerToken;
+
+before(async () => {
+  app = await startTestServer();
+  adminToken = await app.login(ADMIN_LOGIN);
+  ownerToken = await app.login(OWNER_LOGIN);
+});
+after(() => app?.stop());
+
+const orderBody = (overrides = {}) => ({
+  qrIdentifier: 'table-test-01',
+  items: [
+    { product: app.fixtures.tea._id, quantity: 2 },
+    { product: app.fixtures.fuska._id, quantity: 1 }
+  ],
+  ...overrides
+});
+const placeOrder = async (overrides) => (await app.request('POST', '/api/orders', { body: orderBody(overrides) })).data;
+const admin = (method, path, body) => app.request(method, path, { body, token: adminToken });
+
+const nextEvent = (socket, name) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error(`Timed out waiting for ${name}`)), 5000);
+  socket.once(name, (payload) => { clearTimeout(timer); resolve(payload); });
+});
+
+test('menu is served for an active table only', async () => {
+  const menu = await app.request('GET', '/api/menu/table-test-01');
+  assert.equal(menu.status, 200);
+  assert.equal(menu.data.table.number, '01');
+  assert.deepEqual(menu.data.products.map(({ name }) => name), ['Tea', 'Fuska']);
+  assert.equal((await app.request('GET', '/api/menu/unknown')).status, 404);
+});
+
+test('placing an order prices items on the server and splits sales by owner', async () => {
+  const { status, data } = await app.request('POST', '/api/orders', { body: orderBody() });
+  assert.equal(status, 201);
+  assert.match(data.tokenNumber, /^CM-\d{5}$/);
+  assert.equal(data.totalAmount, 90);
+  assert.equal(data.remainingAmount, 90);
+  assert.equal(data.paymentStatus, 'unpaid');
+  assert.deepEqual(data.ownerBreakdown.map(({ ownerName, sales, unpaidAmount }) => [ownerName, sales, unpaidAmount]),
+    [['Owner One', 40, 40], ['Owner Two', 50, 50]]);
+});
+
+test('repeating an idempotency key returns the original order', async () => {
+  const idempotencyKey = 'cm-idempotency-test-key';
+  const first = await app.request('POST', '/api/orders', { body: orderBody({ idempotencyKey }) });
+  const second = await app.request('POST', '/api/orders', { body: orderBody({ idempotencyKey }) });
+  assert.equal(first.status, 201);
+  assert.equal(second.status, 200);
+  assert.equal(second.data._id, first.data._id);
+});
+
+test('invalid orders are rejected', async () => {
+  const cases = [
+    [{ items: [] }, 400, 'Cart is empty'],
+    [{ qrIdentifier: 'unknown' }, 404, 'Invalid or inactive table QR'],
+    [{ items: [{ product: '64b000000000000000000000', quantity: 1 }] }, 400, 'One or more products are unavailable'],
+    [{ items: [{ product: app.fixtures.tea._id, quantity: 100 }] }, 400, 'Invalid quantity']
+  ];
+  for (const [overrides, status, error] of cases) {
+    const response = await app.request('POST', '/api/orders', { body: orderBody(overrides) });
+    assert.equal(response.status, status);
+    assert.equal(response.data.error, error);
+  }
+});
+
+test('customers can fetch their order and token image', async () => {
+  const order = await placeOrder();
+  const found = await app.request('GET', `/api/orders/${order.customerReference}`);
+  assert.equal(found.data.tokenNumber, order.tokenNumber);
+  const image = await app.request('GET', `/api/orders/${order.customerReference}/token.png`);
+  assert.equal(image.headers.get('content-type'), 'image/png');
+  assert.equal(image.headers.get('content-disposition'), `attachment; filename="${order.tokenNumber}.png"`);
+  assert.equal(image.data.subarray(1, 4).toString(), 'PNG');
+  assert.equal((await app.request('GET', '/api/orders/missing')).status, 404);
+});
+
+test('payments are split across owners and capped at the balance', async () => {
+  const order = await placeOrder();
+  const partial = await admin('POST', `/api/admin/orders/${order._id}/payment`, { amount: 45, method: 'bkash' });
+  assert.equal(partial.data.paymentStatus, 'partially_paid');
+  assert.equal(partial.data.paymentMethod, 'bkash');
+  assert.deepEqual(partial.data.ownerBreakdown.map((row) => [row.paidAmount, row.unpaidAmount]), [[20, 20], [25, 25]]);
+
+  const full = await admin('POST', `/api/admin/orders/${order._id}/payment`, { amount: 500 });
+  assert.equal(full.data.paymentStatus, 'paid');
+  assert.equal(full.data.paidAmount, 90);
+  assert.equal(full.data.remainingAmount, 0);
+  const payments = await Payment.find({ order: order._id }).sort({ createdAt: 1 }).lean();
+  assert.deepEqual(payments.map(({ amount }) => amount), [45, 45]);
+
+  assert.equal((await admin('POST', `/api/admin/orders/${order._id}/payment`, { amount: -1 })).status, 400);
+});
+
+test('admins can filter orders', async () => {
+  const order = await placeOrder();
+  const search = await admin('GET', `/api/admin/orders?search=${order.tokenNumber.toLowerCase()}`);
+  assert.deepEqual(search.data.map(({ _id }) => _id), [order._id]);
+  assert.equal((await admin('GET', '/api/admin/orders?table=99')).data.length, 0);
+  assert.ok((await admin('GET', `/api/admin/orders?owner=${app.fixtures.ownerOne._id}`)).data.length > 0);
+  assert.equal((await admin('GET', '/api/admin/orders?owner=nope')).status, 400);
+});
+
+test('status changes and notifications reach admin and customer sockets', async () => {
+  const adminSocket = io(app.baseUrl, { auth: { token: adminToken }, transports: ['websocket'] });
+  const customerSocket = io(app.baseUrl, { transports: ['websocket'] });
+  try {
+    await Promise.all([nextEvent(adminSocket, 'connect'), nextEvent(customerSocket, 'connect')]);
+    const created = nextEvent(adminSocket, 'orders:new');
+    const order = await placeOrder();
+    assert.equal((await created)._id, order._id);
+
+    customerSocket.emit('customer:join', order.customerReference);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    const updates = Promise.all([nextEvent(adminSocket, 'orders:update'), nextEvent(customerSocket, 'order:update')]);
+    const changed = await admin('PATCH', `/api/admin/orders/${order._id}/status`, { status: 'cancelled' });
+    assert.equal(changed.data.cancellationReason, 'Cancelled by admin');
+    assert.deepEqual((await updates).map(({ status }) => status), ['cancelled', 'cancelled']);
+
+    const message = nextEvent(customerSocket, 'customer:notification');
+    const sent = await admin('POST', `/api/admin/orders/${order._id}/notify`, { type: 'unknown', message: ' Hello ' });
+    assert.equal(sent.status, 201);
+    assert.equal(sent.data.type, 'custom');
+    assert.equal((await message).message, 'Hello');
+    assert.equal((await admin('PATCH', `/api/admin/orders/${order._id}/status`, { status: 'eaten' })).status, 400);
+    assert.equal((await admin('POST', `/api/admin/orders/${order._id}/notify`, { message: '' })).status, 400);
+  } finally {
+    adminSocket.disconnect();
+    customerSocket.disconnect();
+  }
+});
+
+test('dashboards and reports agree on totals and exclude cancelled orders', async () => {
+  const dashboard = (await admin('GET', '/api/admin/dashboard')).data;
+  const report = (await admin('GET', '/api/admin/reports')).data;
+  const { stats } = dashboard;
+  assert.ok(stats.totalOrders > 0);
+  assert.equal(stats.cancelled, 1);
+  assert.equal(stats.pending, stats.totalOrders);
+  assert.equal(stats.totalSales, stats.totalOrders * 90);
+  assert.equal(stats.paidAmount, 90);
+  assert.equal(stats.unpaidAmount, stats.totalSales - 90);
+  assert.ok(dashboard.recentOrders.length <= 8);
+  assert.equal(report.orders, stats.totalOrders);
+  assert.equal(report.sales, stats.totalSales);
+  assert.deepEqual(report.products.map(({ name }) => name), ['Fuska', 'Tea']);
+  assert.equal(report.daily.reduce((sum, row) => sum + row.sales, 0), stats.totalSales);
+
+  const ownerRow = dashboard.ownerSales.find(({ name }) => name === 'Owner One');
+  const ownerDashboard = (await app.request('GET', '/api/owner/dashboard', { token: ownerToken })).data;
+  const ownerReport = (await app.request('GET', '/api/owner/reports', { token: ownerToken })).data;
+  assert.equal(ownerRow.sales, stats.totalOrders * 40);
+  assert.equal(ownerDashboard.earnings.sales, ownerRow.sales);
+  assert.equal(ownerDashboard.orderCounts.cancelled, 1);
+  assert.equal(ownerReport.summary.sales, ownerRow.sales);
+  assert.equal(ownerReport.summary.orders, stats.totalOrders);
+  assert.ok(ownerReport.orders.every(({ items }) => items.every(({ name }) => name === 'Tea')));
+});
