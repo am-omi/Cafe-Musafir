@@ -487,6 +487,16 @@ app.get('/api/admin/orders', auth, async (req, res, next) => {
     if (req.query.status) filter.status = req.query.status;
     if (req.query.table) filter.tableNumber = req.query.table;
     if (req.query.search) filter.tokenNumber = { $regex: req.query.search, $options: 'i' };
+    if (req.query.owner && !mongoose.isValidObjectId(req.query.owner)) {
+      return res.status(400).json({ error: 'Invalid owner filter.' });
+    }
+    if (req.query.owner) {
+      filter.$or = [
+        { 'items.owner': req.query.owner },
+        { 'ownerBreakdown.owner': req.query.owner }
+      ];
+      if (!req.query.status) filter.status = { $ne: 'cancelled' };
+    }
     res.json(await Order.find(filter).sort({ createdAt: -1 }).limit(500));
   } catch (error) { next(error); }
 });
@@ -615,6 +625,45 @@ app.get('/api/owner/dashboard', ownerAuth, async (req, res, next) => {
       owner: { name: owner.name, code: owner.code },
       earnings: salesRows[0] || { sales: 0, paid: 0, unpaid: 0 },
       orderCounts,
+      orders
+    });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/owner/reports', ownerAuth, async (req, res, next) => {
+  try {
+    const owner = await Owner.findById(req.ownerId).select('name code active').lean();
+    if (!owner || !owner.active) return res.status(404).json({ error: 'Owner account is not active.' });
+
+    const to = new Date();
+    const from = new Date(to.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const sourceOrders = await Order.find({
+      status: { $ne: 'cancelled' },
+      'items.owner': owner._id,
+      createdAt: { $gte: from, $lte: to }
+    }).sort({ createdAt: -1 }).lean();
+    const orders = sourceOrders.map((order) => projectOwnerOrder(order, owner._id));
+    const dailyMap = new Map();
+    for (const order of orders) {
+      const date = new Date(order.createdAt).toISOString().slice(0, 10);
+      const row = dailyMap.get(date) || { date, orders: 0, sales: 0, paid: 0, unpaid: 0 };
+      row.orders += 1;
+      row.sales += order.sales;
+      row.paid += order.paid;
+      row.unpaid += order.unpaid;
+      dailyMap.set(date, row);
+    }
+    res.json({
+      owner: { name: owner.name, code: owner.code },
+      from: from.toISOString(),
+      to: to.toISOString(),
+      summary: orders.reduce((totals, order) => ({
+        orders: totals.orders + 1,
+        sales: totals.sales + order.sales,
+        paid: totals.paid + order.paid,
+        unpaid: totals.unpaid + order.unpaid
+      }), { orders: 0, sales: 0, paid: 0, unpaid: 0 }),
+      daily: [...dailyMap.values()].sort((a, b) => a.date.localeCompare(b.date)),
       orders
     });
   } catch (error) { next(error); }

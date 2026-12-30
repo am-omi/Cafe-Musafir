@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import {
-  BarChart3, Bell, Check, ChevronRight, ClipboardList, Download, ExternalLink,
+  BarChart3, Bell, Check, ChevronRight, ClipboardList, Download, ExternalLink, FileDown,
   LayoutDashboard, LogOut, Menu as MenuIcon, Minus, Plus, QrCode, Search,
   RefreshCw, ShoppingBag, Star, Table2, Trash2, UtensilsCrossed, WalletCards, X
 } from 'lucide-react';
@@ -40,6 +40,69 @@ async function downloadPng(endpoint, filename) {
     const status = error.response?.status;
     window.alert(status ? `PNG download failed (HTTP ${status}).` : 'PNG download failed. Check your connection and try again.');
   }
+}
+
+function pdfText(value) {
+  return String(value ?? '').normalize('NFKD').replace(/[^\x20-\x7E]/g, '?').replaceAll('\\', '\\\\').replaceAll('(', '\\(').replaceAll(')', '\\)');
+}
+
+function downloadOwnerReportPdf(report) {
+  const money = (value) => `BDT ${Number(value || 0).toFixed(2)}`;
+  const lines = [
+    'CAFE MUSAFIR | OWNER SALES REPORT',
+    `Owner: ${report.owner.name} (code ${report.owner.code})`,
+    `Period: ${new Date(report.from).toLocaleDateString('en-GB')} - ${new Date(report.to).toLocaleDateString('en-GB')}`,
+    '',
+    `Orders: ${report.summary.orders}    Sales: ${money(report.summary.sales)}`,
+    `Collected: ${money(report.summary.paid)}    Outstanding: ${money(report.summary.unpaid)}`,
+    '',
+    'DAILY TOTALS',
+    'DATE       ORDERS   SALES          COLLECTED      OUTSTANDING',
+    ...report.daily.map((row) => `${row.date}   ${String(row.orders).padEnd(6)} ${money(row.sales).padEnd(14)} ${money(row.paid).padEnd(14)} ${money(row.unpaid)}`),
+    '',
+    'SALE RECORDS',
+    'DATE       TOKEN       TABLE   STATUS       SALES          COLLECTED',
+    '---------------------------------------------------------------------',
+    ...report.orders.map((order) => {
+      const date = new Date(order.createdAt).toLocaleDateString('en-CA');
+      return `${date}   ${String(order.tokenNumber).padEnd(10).slice(0, 10)}  ${String(order.tableNumber).padEnd(5).slice(0, 5)} ${String(order.status).padEnd(12).slice(0, 12)} ${money(order.sales).padEnd(14)} ${money(order.paid)}`;
+    })
+  ];
+  const pages = [];
+  for (let index = 0; index < lines.length; index += 48) pages.push(lines.slice(index, index + 48));
+  const objects = [null, '<< /Type /Catalog /Pages 2 0 R >>', '', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  const pageRefs = [];
+  pages.forEach((pageLines, pageIndex) => {
+    const pageId = objects.length;
+    const contentId = pageId + 1;
+    pageRefs.push(`${pageId} 0 R`);
+    const commands = ['BT', '/F1 9 Tf', '42 750 Td', '13 TL'];
+    pageLines.forEach((line, lineIndex) => {
+      if (pageIndex > 0 && lineIndex === 0) commands.push(`(${pdfText('CAFE MUSAFIR | OWNER SALES REPORT (continued)')}) Tj`, 'T*');
+      commands.push(`(${pdfText(line)}) Tj`, 'T*');
+    });
+    commands.push('ET');
+    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentId} 0 R >>`);
+    const stream = commands.join('\n');
+    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+  });
+  objects[2] = `<< /Type /Pages /Kids [${pageRefs.join(' ')}] /Count ${pageRefs.length} >>`;
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  for (let index = 1; index < objects.length; index += 1) {
+    offsets[index] = pdf.length;
+    pdf += `${index} 0 obj\n${objects[index]}\nendobj\n`;
+  }
+  const xrefOffset = pdf.length;
+  pdf += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+  for (let index = 1; index < objects.length; index += 1) pdf += `${String(offsets[index]).padStart(10, '0')} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+  const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'cafe-musafir-owner-sales-last-30-days.pdf';
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function Brand({ compact = false }) {
@@ -273,9 +336,9 @@ function AdminLayout() {
         <Brand />
         <nav>
           {links.map(([path, Icon, label]) => (
-            <Link key={path} to={path} onClick={() => setOpen(false)}>
+            <NavLink key={path} to={path} end={path === '/admin'} onClick={() => setOpen(false)}>
               <Icon size={18} /> {label}
-            </Link>
+            </NavLink>
           ))}
         </nav>
         <button className="logout-button" onClick={logout}><LogOut size={18} /> Log out</button>
@@ -301,6 +364,7 @@ function AdminLayout() {
 
 function Dashboard() {
   const [data, setData] = useState(null);
+  const [orderDialog, setOrderDialog] = useState(null);
   useEffect(() => {
     api.get('/admin/dashboard').then(({ data }) => setData(data)).catch(() => {});
   }, []);
@@ -315,11 +379,17 @@ function Dashboard() {
     <div className="page">
       <div className="page-heading"><div><p>Overview</p><h1>Good day, Musafir team</h1></div></div>
       <div className="metric-grid">
-        {cards.map(([label, value, type]) => <article className={`metric-card metric-${type}`} key={label}><p>{label}</p><strong>{value}</strong></article>)}
+        {cards.map(([label, value, type]) => type === 'orders' ? (
+          <button type="button" className={`metric-card metric-${type} metric-card-button`} key={label} onClick={() => setOrderDialog({ title: 'All orders', params: {} })}>
+            <p>{label}</p><strong>{value}</strong>
+          </button>
+        ) : <article className={`metric-card metric-${type}`} key={label}><p>{label}</p><strong>{value}</strong></article>)}
       </div>
       <div className="status-grid">
         {[['Pending', data.stats.pending], ['Preparing', data.stats.preparing], ['Ready', data.stats.ready], ['Delivered', data.stats.delivered], ['Cancelled', data.stats.cancelled]].map(([label, value]) =>
-          <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
+          <button type="button" key={label} onClick={() => setOrderDialog({ title: `${label} orders`, params: { status: label.toLowerCase() } })}>
+            <span>{label}</span><strong>{value}</strong>
+          </button>)}
       </div>
       <div className="dashboard-grid">
         <section className="panel">
@@ -330,11 +400,41 @@ function Dashboard() {
           <h2>Owner-wise sales</h2>
           <div className="owner-list">
             {data.ownerSales.map((owner) => (
-              <div key={owner._id}><div><strong>{owner.name}</strong><span>{formatMoney(owner.sales)}</span></div><p>Paid {formatMoney(owner.paid)} · Unpaid {formatMoney(owner.unpaid)}</p></div>
+              <button className="owner-sales-button" type="button" key={owner._id} onClick={() => setOrderDialog({ title: `${owner.name} orders`, params: { owner: owner._id } })}>
+                <div><strong>{owner.name}</strong><span>{formatMoney(owner.sales)}</span></div><p>Paid {formatMoney(owner.paid)} · Unpaid {formatMoney(owner.unpaid)}</p>
+              </button>
             ))}
           </div>
         </section>
       </div>
+      {orderDialog && <DashboardOrdersDialog dialog={orderDialog} onClose={() => setOrderDialog(null)} />}
+    </div>
+  );
+}
+
+function DashboardOrdersDialog({ dialog, onClose }) {
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const closeOnEscape = (event) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', closeOnEscape);
+    api.get('/admin/orders', { params: dialog.params })
+      .then(({ data }) => setOrders(data))
+      .catch((e) => setError(e.response?.data?.error || 'Could not load orders.'))
+      .finally(() => setLoading(false));
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [dialog, onClose]);
+
+  return (
+    <div className="dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="orders-dialog" role="dialog" aria-modal="true" aria-labelledby="dashboard-orders-title">
+        <div className="orders-dialog-heading">
+          <div><p>Order details</p><h2 id="dashboard-orders-title">{dialog.title}</h2></div>
+          <button className="dialog-close" type="button" onClick={onClose} aria-label="Close orders dialog"><X size={20} /></button>
+        </div>
+        {loading ? <p className="page-loading">Loading orders…</p> : error ? <p className="error-box" role="alert">{error}</p> : <OrderTable orders={orders} />}
+      </section>
     </div>
   );
 }
@@ -443,7 +543,10 @@ function OwnerLayout() {
     <div className="admin-shell">
       <aside className={open ? 'sidebar sidebar--open' : 'sidebar'}>
         <Brand />
-        <nav><Link to="/owner" onClick={() => setOpen(false)}><LayoutDashboard size={18} /> My dashboard</Link></nav>
+        <nav>
+          <NavLink to="/owner" end onClick={() => setOpen(false)}><LayoutDashboard size={18} /> My dashboard</NavLink>
+          <NavLink to="/owner/reports" onClick={() => setOpen(false)}><FileDown size={18} /> Sales report</NavLink>
+        </nav>
         <button className="logout-button" onClick={logout}><LogOut size={18} /> Log out</button>
       </aside>
       <main className="admin-main">
@@ -451,7 +554,10 @@ function OwnerLayout() {
           <button className="mobile-menu" onClick={() => setOpen(!open)}><MenuIcon /></button>
           <div><small>Owner portal</small><strong>{localStorage.getItem('cm_admin_name') || 'Owner'}</strong></div>
         </header>
-        <OwnerDashboard />
+        <Routes>
+          <Route index element={<OwnerDashboard />} />
+          <Route path="reports" element={<OwnerReportsPage />} />
+        </Routes>
       </main>
     </div>
   );
@@ -525,6 +631,53 @@ function OwnerDashboard() {
           </div>
         ) : <p className="empty-state">No orders for your items yet.</p>}
       </section>
+    </div>
+  );
+}
+
+function OwnerReportsPage() {
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    api.get('/owner/reports')
+      .then(({ data }) => setReport(data))
+      .catch((e) => setError(e.response?.data?.error || 'Could not load your sales report.'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <div className="page">
+      <div className="page-heading owner-page-heading">
+        <div><p>Owner portal</p><h1>Sales report</h1>
+          {report && <span className="report-period">Last 30 days · {new Date(report.from).toLocaleDateString('en-BD')} – {new Date(report.to).toLocaleDateString('en-BD')}</span>}
+        </div>
+        {report && <button className="primary-button" onClick={() => downloadOwnerReportPdf(report)}><FileDown size={17} /> Download PDF</button>}
+      </div>
+      {error && <p className="error-box" role="alert">{error}</p>}
+      {loading && <p className="page-loading">Loading your sales report…</p>}
+      {!loading && report && <>
+        <div className="metric-grid owner-report-metrics">
+          <article className="metric-card"><p>Sales</p><strong>{formatMoney(report.summary.sales)}</strong></article>
+          <article className="metric-card"><p>Collected</p><strong>{formatMoney(report.summary.paid)}</strong></article>
+          <article className="metric-card"><p>Outstanding</p><strong>{formatMoney(report.summary.unpaid)}</strong></article>
+          <article className="metric-card"><p>Orders</p><strong>{report.summary.orders}</strong></article>
+        </div>
+        <section className="panel owner-report-panel">
+          <h2>Daily sales</h2>
+          {report.daily.length ? <div className="table-wrap"><table>
+            <thead><tr><th>Date</th><th>Orders</th><th>Sales</th><th>Collected</th><th>Outstanding</th></tr></thead>
+            <tbody>{report.daily.map((row) => <tr key={row.date}><td>{new Date(`${row.date}T00:00:00`).toLocaleDateString('en-BD')}</td><td>{row.orders}</td><td>{formatMoney(row.sales)}</td><td>{formatMoney(row.paid)}</td><td>{formatMoney(row.unpaid)}</td></tr>)}</tbody>
+          </table></div> : <p className="empty-state">No sales recorded in this period.</p>}
+        </section>
+        <section className="panel owner-report-panel">
+          <h2>Sale records</h2>
+          {report.orders.length ? <div className="table-wrap"><table>
+            <thead><tr><th>Date and time</th><th>Token</th><th>Table</th><th>Status</th><th>Sales</th><th>Collected</th></tr></thead>
+            <tbody>{report.orders.map((order) => <tr key={order.id}><td>{new Date(order.createdAt).toLocaleString('en-BD')}</td><td><strong>{order.tokenNumber}</strong></td><td>{order.tableNumber}</td><td><span className={`status status-${order.status}`}>{order.status}</span></td><td>{formatMoney(order.sales)}</td><td>{formatMoney(order.paid)}</td></tr>)}</tbody>
+          </table></div> : <p className="empty-state">No sales recorded in this period.</p>}
+        </section>
+      </>}
     </div>
   );
 }
