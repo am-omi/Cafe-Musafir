@@ -1,17 +1,66 @@
-import client, { getData } from './client';
+import client from './client.js';
 
-export const getMenu = (qrIdentifier) => getData(`/menu/${qrIdentifier}`);
+const SESSION_KEY = 'cm_order_session';
+const SESSION_HEADER = 'X-Order-Session';
 
-export const placeOrder = (order) => client.post('/orders', order).then(({ data }) => data);
+export function getSessionToken() {
+  return localStorage.getItem(SESSION_KEY);
+}
+
+function saveSessionToken(token) {
+  if (token) localStorage.setItem(SESSION_KEY, token);
+}
+
+export function clearSession() {
+  localStorage.removeItem(SESSION_KEY);
+}
+
+/** Returns the customer's current order, or null if the session has ended. */
+export async function getCurrentOrder() {
+  const token = getSessionToken();
+  if (!token) return null;
+  const response = await fetch('/api/orders/current', {
+    headers: { [SESSION_HEADER]: token }
+  });
+  if (response.status === 401) {
+    clearSession();
+    return null;
+  }
+  if (!response.ok) throw new Error((await response.json()).error || 'Failed to load order');
+  return response.json();
+}
+
+export async function placeOrder(body, idempotencyKey) {
+  const response = await fetch('/api/orders', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(getSessionToken() && { [SESSION_HEADER]: getSessionToken() })
+    },
+    body: JSON.stringify({ ...body, idempotencyKey })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Order failed');
+  saveSessionToken(data.sessionToken);
+  return data;
+}
+
+export const getOrderByReference = (customerReference) =>
+  client.get(`/orders/${customerReference}`);
 
 export const getOrderTokenUrl = (customerReference) =>
-  `${client.defaults.baseURL}/orders/${customerReference}/token.png`;
+  `/api/orders/${customerReference}/token.png`;
 
-export const getOrders = (filters) => getData('/admin/orders', filters);
+export const getOrders = (params) => client.get('/admin/orders', params);
 
-export const updateOrderStatus = (id, change) => client.patch(`/admin/orders/${id}/status`, change);
+export const updateOrderStatus = (id, status, reason) =>
+  client.patch(`/admin/orders/${id}/status`, { status, reason });
 
-export const recordPayment = (id, payment) => client.post(`/admin/orders/${id}/payment`, payment);
+export const recordPayment = (id, amount, method = 'cash') =>
+  client.post(`/admin/orders/${id}/payment`, { amount, method });
+
+export const markOrderPaid = (id, expectedAmount) =>
+  client.post(`/admin/orders/${id}/mark-paid`, { expectedAmount });
 
 export const notifyCustomer = (id, message) =>
-  client.post(`/admin/orders/${id}/notify`, { type: 'custom', message });
+  client.post(`/admin/orders/${id}/notify`, { message });

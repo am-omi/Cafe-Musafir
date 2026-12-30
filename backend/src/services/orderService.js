@@ -5,11 +5,21 @@ import { Counter, Notification, Order, Product, Table } from '../models/index.js
 import { emitToAdmins, emitToCustomer } from '../sockets/index.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
 import { HttpError } from '../utils/HttpError.js';
+import { calculateBill, closeOrder, mergeItems } from './orderBilling.js';
+import { createSessionToken, findOpenOrderByToken, hashSessionToken } from './orderSessionService.js';
 
 const DUPLICATE_KEY_CODE = 11000;
 const MAX_TOKEN_ATTEMPTS = 5;
 const MAX_UPDATE_ATTEMPTS = 10;
+const MAX_SESSION_TOKENS = 5;
 const ORDER_LIST_LIMIT = 500;
+const REQUEST_KEY_PATTERN = /^[a-zA-Z0-9_-]{16,64}$/;
+
+// Written to also cover orders saved before bills could be closed.
+const VIEW_FILTERS = {
+  active: { orderStatus: { $ne: 'closed' }, paymentStatus: { $ne: 'paid' }, status: { $ne: 'cancelled' } },
+  completed: { $or: [{ orderStatus: 'closed' }, { paymentStatus: 'paid' }, { status: 'cancelled' }] }
+};
 
 async function nextTokenNumber() {
   const counter = await Counter.findOneAndUpdate(
@@ -44,53 +54,111 @@ function createItemSnapshot(cartItem, productsById) {
   };
 }
 
-function createOwnerBreakdown(items) {
-  const breakdown = new Map();
-  for (const { owner, ownerName, subtotal } of items) {
-    const key = String(owner);
-    const sales = (breakdown.get(key)?.sales || 0) + subtotal;
-    breakdown.set(key, { owner, ownerName, sales, paidAmount: 0, unpaidAmount: sales });
-  }
-  return [...breakdown.values()];
+/** Removes details that customers do not need to see. */
+export function toCustomerOrder(order) {
+  const { paymentConfirmedBy, ...customerOrder } = order.toJSON();
+  return customerOrder;
 }
 
-async function saveWithUniqueToken(details) {
+export const emitOrderToCustomer = (order) =>
+  emitToCustomer(order.customerReference, 'order:update', toCustomerOrder(order));
+
+/** Returns the order a request key already produced, so a retry changes nothing. */
+async function findRepeatedRequest(idempotencyKey, sessionToken) {
+  const order = await Order.findOne({ requestKeys: idempotencyKey });
+  if (!order || order.orderStatus === 'closed') return order && { order, created: false };
+
+  const current = await findOpenOrderByToken(sessionToken);
+  if (current?.id === order.id) return { order, created: false };
+
+  // The first response was lost, so this customer never received a token.
+  const newToken = createSessionToken();
+  await Order.updateOne(
+    { _id: order._id, orderStatus: 'open' },
+    { $push: { sessionTokenHashes: { $each: [hashSessionToken(newToken)], $slice: -MAX_SESSION_TOKENS } } }
+  );
+  return { order, created: false, sessionToken: newToken };
+}
+
+/** Adds items to the customer's open order. Returns null if it closed in the meantime. */
+async function addToRunningOrder(sessionToken, { table, items, idempotencyKey }) {
+  const running = await findOpenOrderByToken(sessionToken);
+  if (!running) return null;
+
+  let closed = false;
+  const order = await updateOrder(running._id, (current) => {
+    closed = current.orderStatus !== 'open';
+    if (closed || (idempotencyKey && current.requestKeys.includes(idempotencyKey))) return;
+
+    const mergedItems = mergeItems([...current.items.map((item) => item.toObject()), ...items]);
+    current.set({
+      items: mergedItems,
+      ...calculateBill(mergedItems, current.paidAmount),
+      table: table._id,
+      tableNumber: table.number
+    });
+    // The kitchen has new work even if everything so far was finished.
+    if (['ready', 'delivered'].includes(current.status)) current.status = 'pending';
+    if (idempotencyKey) current.requestKeys.push(idempotencyKey);
+  }, '+requestKeys');
+  if (closed) return null;
+
+  emitToAdmins('orders:update', order);
+  emitOrderToCustomer(order);
+  return order;
+}
+
+async function createOrder({ table, items, idempotencyKey }) {
+  const sessionToken = createSessionToken();
   for (let attempt = 0; attempt < MAX_TOKEN_ATTEMPTS; attempt += 1) {
     try {
-      return await Order.create({ ...details, tokenNumber: await nextTokenNumber() });
+      const order = await Order.create({
+        tokenNumber: await nextTokenNumber(),
+        table: table._id,
+        tableNumber: table.number,
+        items,
+        ...calculateBill(items),
+        customerReference: crypto.randomBytes(24).toString('hex'),
+        sessionTokenHashes: [hashSessionToken(sessionToken)],
+        requestKeys: idempotencyKey ? [idempotencyKey] : []
+      });
+      emitToAdmins('orders:new', order);
+      return { order, created: true, sessionToken };
     } catch (error) {
       if (error?.code !== DUPLICATE_KEY_CODE) throw error;
+      // The same request arrived twice at once and the other one was saved first.
+      if (error.keyPattern?.requestKeys) return findRepeatedRequest(idempotencyKey);
     }
   }
   throw new HttpError(503, 'Could not allocate a unique token. Please try again.');
 }
 
-export async function placeOrder({ qrIdentifier, items: cartItems, idempotencyKey }) {
+/** Adds to the customer's open order, or starts a new order and session. */
+export async function placeOrder({ qrIdentifier, items: cartItems, idempotencyKey }, sessionToken) {
   if (!Array.isArray(cartItems) || cartItems.length === 0) throw new HttpError(400, 'Cart is empty');
   if (idempotencyKey) {
-    const existing = await Order.findOne({ customerReference: idempotencyKey });
-    if (existing) return { order: existing, created: false };
+    if (typeof idempotencyKey !== 'string' || !REQUEST_KEY_PATTERN.test(idempotencyKey)) {
+      throw new HttpError(400, 'Invalid request key');
+    }
+    const repeated = await findRepeatedRequest(idempotencyKey, sessionToken);
+    if (repeated) return repeated;
   }
 
-  const table = await Table.findOne({ qrIdentifier, active: true });
+  const table = await Table.findOne({ qrIdentifier: String(qrIdentifier), active: true });
   if (!table) throw new HttpError(404, 'Invalid or inactive table QR');
 
   const productsById = await loadCartProducts(cartItems);
-  const items = cartItems.map((cartItem) => createItemSnapshot(cartItem, productsById));
-  const totalAmount = items.reduce((sum, item) => sum + item.subtotal, 0);
+  const items = mergeItems(cartItems.map((cartItem) => createItemSnapshot(cartItem, productsById)));
 
-  const order = await saveWithUniqueToken({
-    table: table._id,
-    tableNumber: table.number,
-    items,
-    ownerBreakdown: createOwnerBreakdown(items),
-    totalAmount,
-    remainingAmount: totalAmount,
-    paymentStatus: 'unpaid',
-    customerReference: idempotencyKey || crypto.randomBytes(24).toString('hex')
-  });
-  emitToAdmins('orders:new', order);
-  return { order, created: true };
+  const runningOrder = await addToRunningOrder(sessionToken, { table, items, idempotencyKey });
+  if (runningOrder) return { order: runningOrder, created: false };
+  return createOrder({ table, items, idempotencyKey });
+}
+
+export async function getCurrentOrder(sessionToken) {
+  const order = await findOpenOrderByToken(sessionToken);
+  if (!order) throw new HttpError(401, 'This order session has ended.');
+  return order;
 }
 
 export async function getOrderByReference(customerReference) {
@@ -99,16 +167,16 @@ export async function getOrderByReference(customerReference) {
   return order;
 }
 
-export async function getOrderById(id) {
-  const order = await Order.findById(id);
+export async function getOrderById(id, fields = '') {
+  const order = await Order.findById(id).select(fields);
   if (!order) throw new HttpError(404, 'Order not found');
   return order;
 }
 
 /** Applies a change to the latest order, retrying if someone else saved it first. */
-export async function updateOrder(id, applyChange) {
+export async function updateOrder(id, applyChange, fields) {
   for (let attempt = 0; attempt < MAX_UPDATE_ATTEMPTS; attempt += 1) {
-    const order = await getOrderById(id);
+    const order = await getOrderById(id, fields);
     applyChange(order);
     try {
       return await order.save();
@@ -119,27 +187,40 @@ export async function updateOrder(id, applyChange) {
   throw new HttpError(409, 'This order is being updated by someone else. Please try again.');
 }
 
-export function listOrders({ status, table, search, owner }) {
+export function listOrders({ status, table, search, owner, view }) {
   const filter = {};
+  if (view) {
+    if (!Object.hasOwn(VIEW_FILTERS, view)) throw new HttpError(400, 'Invalid order view.');
+    filter.$and = [VIEW_FILTERS[view]];
+  }
   if (status) filter.status = status;
   if (table) filter.tableNumber = table;
-  if (search) filter.tokenNumber = { $regex: escapeRegex(String(search)), $options: 'i' };
+  if (search) filter.tokenNumber = { $regex: escapeRegex(String(search).trim().replace(/^#/, '')), $options: 'i' };
   if (owner) {
     if (!mongoose.isValidObjectId(owner)) throw new HttpError(400, 'Invalid owner filter.');
     filter.$or = [{ 'items.owner': owner }, { 'ownerBreakdown.owner': owner }];
     if (!status) filter.status = { $ne: 'cancelled' };
   }
-  return Order.find(filter).sort({ createdAt: -1 }).limit(ORDER_LIST_LIMIT);
+  return Order.find(filter)
+    .sort({ createdAt: -1 })
+    .limit(ORDER_LIST_LIMIT)
+    .populate('paymentConfirmedBy', 'name');
 }
 
 export async function updateOrderStatus(id, { status, reason }) {
   if (!ORDER_STATUSES.includes(status)) throw new HttpError(400, 'Invalid order status');
   const order = await updateOrder(id, (current) => {
+    const wasCancelled = current.status === 'cancelled';
     current.status = status;
-    if (status === 'cancelled') current.cancellationReason = reason || 'Cancelled by admin';
+    if (status === 'cancelled') {
+      current.cancellationReason = reason || 'Cancelled by admin';
+      closeOrder(current);
+    } else if (wasCancelled && current.paymentStatus !== 'paid') {
+      current.set({ orderStatus: 'open', closedAt: undefined });
+    }
   });
   emitToAdmins('orders:update', order);
-  emitToCustomer(order.customerReference, 'order:update', order);
+  emitOrderToCustomer(order);
   return order;
 }
 

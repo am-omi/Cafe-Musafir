@@ -14,6 +14,7 @@ router.get('/menu/:qrIdentifier', productController.getMenu);
 router.get('/products', productController.listActiveProducts);
 
 router.post('/orders', orderController.placeOrder);
+router.get('/orders/current', orderController.getCurrentOrder);
 router.get('/orders/:customerReference', orderController.getOrder);
 router.get('/orders/:customerReference/token.png', orderController.downloadOrderToken);
 

@@ -3,7 +3,7 @@ import Brand from '../../components/Brand';
 import CartBar from './CartBar';
 import MenuProductCard from './MenuProductCard';
 
-export default function CustomerMenu({ table, products, cart, cartItems, submitting, onChangeQuantity, onSubmit }) {
+export default function CustomerMenu({ table, products, cart, cartItems, submitting, error, hasRunningOrder, onChangeQuantity, onSubmit }) {
   const categories = [...new Set(products.map((product) => product.category))];
 
   return (
@@ -12,6 +12,7 @@ export default function CustomerMenu({ table, products, cart, cartItems, submitt
         <Brand />
         <div className="table-pill"><Table2 size={17} /> Table {table.number}</div>
       </header>
+      {error && <p className="customer-error">{error}</p>}
       <section className="category-strip">
         {categories.map((category) => <a key={category} href={`#${category}`}>{category}</a>)}
       </section>
@@ -32,7 +33,9 @@ export default function CustomerMenu({ table, products, cart, cartItems, submitt
           </section>
         ))}
       </div>
-      {cartItems.length > 0 && <CartBar items={cartItems} disabled={submitting} onSubmit={onSubmit} />}
+      {cartItems.length > 0 && (
+        <CartBar items={cartItems} disabled={submitting} isAddition={hasRunningOrder} onSubmit={onSubmit} />
+      )}
     </main>
   );
 }

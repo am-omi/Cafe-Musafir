@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getErrorMessage } from '../../api/client';
-import { getMenu, placeOrder } from '../../api/orders';
+import { getMenu } from '../../api/products';
+import { clearSession, getCurrentOrder, placeOrder } from '../../api/orders';
 import Brand from '../../components/Brand';
 import { MAX_ITEM_QUANTITY } from '../../constants/orders';
 import { createIdempotencyKey } from '../../utils/idempotencyKey';
-import { createSocket } from '../../utils/socket';
+import { joinCustomerRoom, onCustomerNotification, onOrderUpdate } from '../../utils/socket';
 import CustomerMenu from './CustomerMenu';
-import OrderConfirmation from './OrderConfirmation';
+import RunningBill from './RunningBill';
 
 export default function CustomerOrderPage() {
   const { qrIdentifier } = useParams();
@@ -18,25 +19,45 @@ export default function CustomerOrderPage() {
   const [error, setError] = useState('');
   const [order, setOrder] = useState(null);
   const [notification, setNotification] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
+  // Load menu and any existing open order
   useEffect(() => {
-    getMenu(qrIdentifier)
-      .then((menu) => {
+    Promise.all([
+      getMenu(qrIdentifier),
+      getCurrentOrder()
+    ])
+      .then(([menu, existingOrder]) => {
         setTable(menu.table);
         setProducts(menu.products);
+        if (existingOrder) setOrder(existingOrder);
       })
       .catch((failure) => setError(getErrorMessage(failure, 'Could not open this menu')))
       .finally(() => setLoading(false));
   }, [qrIdentifier]);
 
+  // Listen to socket events when we have an order
   const customerReference = order?.customerReference;
   useEffect(() => {
     if (!customerReference) return undefined;
-    const socket = createSocket();
-    socket.emit('customer:join', customerReference);
-    socket.on('customer:notification', ({ message }) => setNotification(message));
-    socket.on('order:update', setOrder);
-    return () => socket.disconnect();
+    joinCustomerRoom(customerReference);
+
+    const unsubNotification = onCustomerNotification(({ message }) => setNotification(message));
+    const unsubOrder = onOrderUpdate((updated) => {
+      setOrder(updated);
+      // When payment is confirmed, the session is closed
+      if (updated.orderStatus === 'closed') {
+        clearSession();
+        setNotification(updated.paymentStatus === 'paid'
+          ? 'Payment confirmed! Thank you for your order.'
+          : 'This order has been closed.');
+      }
+    });
+
+    return () => {
+      unsubNotification();
+      unsubOrder();
+    };
   }, [customerReference]);
 
   const cartItems = useMemo(
@@ -54,34 +75,67 @@ export default function CustomerOrderPage() {
   };
 
   const submitOrder = async () => {
-    setLoading(true);
+    setSubmitting(true);
+    setError('');
     try {
-      setOrder(await placeOrder({
-        qrIdentifier,
-        idempotencyKey: createIdempotencyKey(),
-        items: cartItems.map(({ product, quantity }) => ({ product: product._id, quantity }))
-      }));
+      const result = await placeOrder(
+        {
+          qrIdentifier,
+          items: cartItems.map(({ product, quantity }) => ({ product: product._id, quantity }))
+        },
+        createIdempotencyKey()
+      );
+      setOrder(result);
       setCart({});
     } catch (failure) {
       setError(getErrorMessage(failure, 'Order could not be placed'));
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
-  if (order) return <OrderConfirmation order={order} notification={notification} />;
-  if (error) return <div className="center-state"><Brand /><p className="error-text">{error}</p></div>;
-  if (!table) return <div className="center-state"><Brand /><p>Loading menu…</p></div>;
+  const startNewOrder = () => {
+    setOrder(null);
+    setNotification('');
+    setError('');
+  };
+
+  if (loading) {
+    return <div className="center-state"><Brand /><p>Loading menu…</p></div>;
+  }
+
+  if (error && !table) {
+    return <div className="center-state"><Brand /><p className="error-text">{error}</p></div>;
+  }
+
+  // Show bill only after order is closed (paid or cancelled)
+  const isClosed = order?.orderStatus === 'closed';
 
   return (
-    <CustomerMenu
-      table={table}
-      products={products}
-      cart={cart}
-      cartItems={cartItems}
-      submitting={loading}
-      onChangeQuantity={changeQuantity}
-      onSubmit={submitOrder}
-    />
+    <>
+      {/* Running bill shown when there's an active or recently closed order */}
+      {order && (
+        <RunningBill
+          order={order}
+          notification={notification}
+          onStartNewOrder={isClosed ? startNewOrder : undefined}
+        />
+      )}
+
+      {/* Menu shown when no order yet, or order is still open for additions */}
+      {(!order || !isClosed) && (
+        <CustomerMenu
+          table={table}
+          products={products}
+          cart={cart}
+          cartItems={cartItems}
+          submitting={submitting}
+          error={error}
+          hasRunningOrder={!!order}
+          onChangeQuantity={changeQuantity}
+          onSubmit={submitOrder}
+        />
+      )}
+    </>
   );
 }

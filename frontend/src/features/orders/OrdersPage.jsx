@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
-import { getOrders, notifyCustomer, recordPayment, updateOrderStatus } from '../../api/orders';
+import { getOrders, markOrderPaid, notifyCustomer, recordPayment, updateOrderStatus } from '../../api/orders';
 import { getTables } from '../../api/tables';
 import ErrorMessage from '../../components/ErrorMessage';
 import PageHeading from '../../components/PageHeading';
@@ -11,9 +11,15 @@ import { getToken } from '../../utils/session';
 import { createSocket } from '../../utils/socket';
 import OrderCard from './OrderCard';
 
+const VIEW_OPTIONS = [
+  { value: '', label: 'All orders' },
+  { value: 'active', label: 'Active (unpaid)' },
+  { value: 'completed', label: 'Completed' }
+];
+
 export default function OrdersPage() {
   const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState({ search: '', status: '', table: '' });
+  const [filters, setFilters] = useState({ search: '', status: '', table: '', view: 'active' });
   const fetchOrders = useCallback(() => getOrders(filters), [filters]);
   const orders = useFetch(fetchOrders, 'Could not load orders.');
   const tables = useFetch(getTables, 'Could not load table filters.');
@@ -45,6 +51,14 @@ export default function OrdersPage() {
     );
   };
 
+  const confirmCashPayment = (order) => {
+    if (!window.confirm(`Confirm cash payment of ৳${order.remainingAmount} for order ${order.tokenNumber}?`)) return;
+    action.run(
+      () => markOrderPaid(order._id, order.remainingAmount),
+      'Could not confirm payment.'
+    );
+  };
+
   const sendNotification = (order) => {
     const message = window.prompt('Customer notification');
     if (message) action.run(() => notifyCustomer(order._id, message), 'Could not notify the customer.');
@@ -63,6 +77,9 @@ export default function OrdersPage() {
             placeholder="Search token"
           />
         </div>
+        <select aria-label="Filter by view" value={filters.view} onChange={(event) => applyFilters({ view: event.target.value })}>
+          {VIEW_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+        </select>
         <select aria-label="Filter by status" value={filters.status} onChange={(event) => applyFilters({ status: event.target.value })}>
           <option value="">All statuses</option>
           {ORDER_STATUSES.map((status) => <option key={status}>{status}</option>)}
@@ -79,6 +96,7 @@ export default function OrdersPage() {
             key={order._id}
             order={order}
             onPayment={addPayment}
+            onMarkPaid={confirmCashPayment}
             onNotify={sendNotification}
             onStatusChange={changeStatus}
           />

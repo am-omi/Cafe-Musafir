@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from '../constants/orders.js';
+import { BILL_STATUSES, ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from '../constants/orders.js';
 
 const { Schema } = mongoose;
 
@@ -22,6 +22,13 @@ const ownerBreakdownSchema = new Schema({
   unpaidAmount: { type: Number, default: 0, min: 0 }
 }, { _id: false });
 
+// These grant access to a customer's bill, so they must never leave the server.
+function hidePrivateFields(_doc, json) {
+  delete json.sessionTokenHashes;
+  delete json.requestKeys;
+  return json;
+}
+
 const orderSchema = new Schema({
   tokenNumber: { type: String, required: true, unique: true, index: true },
   table: { type: Schema.Types.ObjectId, ref: 'Table', required: true, index: true },
@@ -34,10 +41,18 @@ const orderSchema = new Schema({
   paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: 'unpaid' },
   paymentMethod: { type: String, enum: PAYMENT_METHODS, default: 'cash' },
   paymentTimestamp: Date,
+  paymentConfirmedBy: { type: Schema.Types.ObjectId, ref: 'Admin' },
+  orderStatus: { type: String, enum: BILL_STATUSES, default: 'open' },
+  closedAt: Date,
   status: { type: String, enum: ORDER_STATUSES, default: 'pending', index: true },
   cancellationReason: { type: String, default: '' },
   customerReference: { type: String, required: true, unique: true, index: true },
+  sessionTokenHashes: { type: [String], default: [], select: false, index: true },
+  requestKeys: { type: [String], default: [], select: false },
   submittedBy: { type: String, default: 'customer' }
-}, { timestamps: true, optimisticConcurrency: true });
+}, { timestamps: true, optimisticConcurrency: true, toJSON: { transform: hidePrivateFields } });
+
+// Stops a repeated request from creating a second order, even at the same moment.
+orderSchema.index({ requestKeys: 1 }, { unique: true, partialFilterExpression: { requestKeys: { $type: 'string' } } });
 
 export const Order = mongoose.model('Order', orderSchema);

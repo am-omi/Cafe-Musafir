@@ -3,13 +3,21 @@ import * as orderService from '../services/orderService.js';
 import * as paymentService from '../services/paymentService.js';
 import { sendPng } from '../utils/sendPng.js';
 
+const SESSION_HEADER = 'X-Order-Session';
+
 export async function placeOrder(req, res) {
-  const { order, created } = await orderService.placeOrder(req.body);
-  res.status(created ? 201 : 200).json(order);
+  const { order, created, sessionToken } = await orderService.placeOrder(req.body, req.get(SESSION_HEADER));
+  res.status(created ? 201 : 200).json({ ...orderService.toCustomerOrder(order), sessionToken });
+}
+
+export async function getCurrentOrder(req, res) {
+  const order = await orderService.getCurrentOrder(req.get(SESSION_HEADER));
+  res.json(orderService.toCustomerOrder(order));
 }
 
 export async function getOrder(req, res) {
-  res.json(await orderService.getOrderByReference(req.params.customerReference));
+  const order = await orderService.getOrderByReference(req.params.customerReference);
+  res.json(orderService.toCustomerOrder(order));
 }
 
 export async function downloadOrderToken(req, res) {
@@ -26,7 +34,11 @@ export async function updateOrderStatus(req, res) {
 }
 
 export async function recordPayment(req, res) {
-  res.json(await paymentService.recordPayment(req.params.id, req.body));
+  res.json(await paymentService.recordPayment(req.params.id, req.body, req.adminId));
+}
+
+export async function markOrderPaid(req, res) {
+  res.json(await paymentService.markOrderPaid(req.params.id, req.body ?? {}, req.adminId));
 }
 
 export async function notifyCustomer(req, res) {

@@ -96,9 +96,54 @@
   font-size: 18px;
 }
 
-.order-card-foot div {
+.order-badges {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.payment-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.payment-badge.paid {
+  background: #d9f0e3;
+  color: #1a6b3a;
+}
+
+.payment-badge.partial {
+  background: #fff4d8;
+  color: #8b6914;
+}
+
+.payment-badge.unpaid {
+  background: #ffe8e8;
+  color: #a33;
+}
+
+.order-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.order-totals > strong {
+  color: var(--green);
+  font-size: 18px;
+}
+
+.order-totals .remaining {
+  font-size: 12px;
+  color: #a33;
+}
+
+.order-actions {
   display: flex;
   gap: 5px;
+  flex-wrap: wrap;
 }
 
 .order-card-foot button,
@@ -111,6 +156,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+}
+
+.mark-paid-button {
+  background: #1a6b3a !important;
+  color: white !important;
+  border-color: #1a6b3a !important;
 }
 
 .inline-form {

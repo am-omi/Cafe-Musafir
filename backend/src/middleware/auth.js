@@ -15,6 +15,7 @@ function readIdentity(req) {
 export function requireAdmin(req, _res, next) {
   const identity = readIdentity(req);
   if (identity.role !== ROLES.SUPER_ADMIN) throw new HttpError(403, 'Administrator access required');
+  req.adminId = identity.sub;
   next();
 }
 
