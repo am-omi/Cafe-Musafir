@@ -54,7 +54,8 @@ export default function RunningBill({ order, notification, onStartNewOrder }) {
           </button>
         </div>
         <p className="bill-meta">
-          Table {order.tableNumber} · <StatusBadge order={order} />
+          {order.tableNumber && <span>Table {order.tableNumber} · </span>}
+          <StatusBadge order={order} />
         </p>
       </header>
 
