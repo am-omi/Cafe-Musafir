@@ -39,14 +39,14 @@ export default function OrdersPage() {
   const changeStatus = (order, status) => {
     const reason = status === 'cancelled' ? window.prompt('Cancellation reason') : undefined;
     if (status === 'cancelled' && !reason) return;
-    action.run(() => updateOrderStatus(order._id, { status, reason }), 'Could not update the order status.');
+    action.run(() => updateOrderStatus(order._id, status, reason), 'Could not update the order status.');
   };
 
   const addPayment = (order) => {
     const amount = window.prompt('Payment amount', String(order.remainingAmount));
     if (!amount) return;
     action.run(
-      () => recordPayment(order._id, { amount: Number(amount), method: 'cash' }),
+      () => recordPayment(order._id, Number(amount), 'cash'),
       'Could not record the payment.'
     );
   };
