@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "./base.css";
+@import "./components.css";
+@import "./layout.css";
+@import "./auth.css";
+@import "./reviews.css";
+@import "./owner.css";
+@import "./customer.css";
+@import "./management.css";

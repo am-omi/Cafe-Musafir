@@ -10,6 +10,36 @@ Production-oriented QR restaurant ordering and three-owner management system.
 - Socket.IO
 - QRCode + Sharp
 
+## Project structure
+
+```text
+backend/
+  src/
+    server.js      Starts the database, HTTP server and sockets
+    app.js         Express setup
+    config/        Environment settings and database connection
+    constants/     Order statuses, payment methods and roles
+    routes/        URLs and access rules
+    controllers/   Read the request, send the response
+    services/      Business logic
+    models/        One Mongoose model per file
+    middleware/    Authentication, rate limits and error handling
+    validators/    Input checks
+    sockets/       Live updates
+    scripts/       Database seeds
+  test/            API and unit tests
+
+frontend/src/
+  App.jsx          Page routes
+  api/             Server requests, grouped by resource
+  components/      Shared UI
+  features/        Pages, grouped by feature
+  layouts/         Admin and owner portal frames
+  hooks/  utils/  constants/  styles/
+```
+
+A request flows through `routes`, `controllers`, `services` and then `models`. Services throw `HttpError` for expected failures; the error handler turns it into a response.
+
 ## Local setup
 
 1. Choose a database, then copy `backend/.env.example` to `backend/.env`. For isolated development, use a local MongoDB instance. For the shared local/live workflow, use the same MongoDB Atlas URI configured in Render.
@@ -36,10 +66,20 @@ Production-oriented QR restaurant ordering and three-owner management system.
 - Customer: `http://localhost:5173/order/<table-qr-id>`
 - Admin: `http://localhost:5173/admin/login`
 
+## Checks
+
+```powershell
+npm test
+npm run lint
+npm run build
+```
+
+The API tests use a temporary in-memory MongoDB and never touch the configured database. The first run downloads a MongoDB binary.
+
 ## Environment
 
 Set `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL`, `PUBLIC_CLIENT_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optionally `REVIEW_URL`.
-`PUBLIC_CLIENT_URL` is encoded into downloaded table QR codes. Use a URL the scanning phone can reach; `localhost` only works on the computer running the app.
+`PUBLIC_CLIENT_URL` is encoded into downloaded table QR codes. Use a URL the scanning phone can reach; `localhost` only works on the computer running the app. In production the API refuses to start without `JWT_SECRET`. Reports group sales by Bangladesh days.
 
 ## Customer reviews
 

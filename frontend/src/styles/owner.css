@@ -1,0 +1,66 @@
+.owner-orders-panel {
+  margin-top: 16px;
+}
+
+.owner-orders-heading {
+  margin-bottom: 14px;
+}
+
+.owner-orders-heading h2 {
+  margin: 0;
+}
+
+.owner-orders-heading p {
+  color: #8b806f;
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+
+.owner-order-list {
+  display: grid;
+  gap: 10px;
+}
+
+.owner-order-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #776a59;
+  font-size: 13px;
+}
+
+.owner-order-foot strong {
+  color: var(--green);
+}
+
+.report-period {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.owner-report-metrics {
+  margin-bottom: 18px;
+}
+
+.owner-report-panel {
+  margin-top: 16px;
+}
+
+.owner-report-panel h2 {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 720px) {
+  .owner-page-heading {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .owner-order-foot {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+}

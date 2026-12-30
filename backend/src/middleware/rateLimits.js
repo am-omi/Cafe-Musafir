@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 
 const MINUTE = 60_000;
 const sharedOptions = { standardHeaders: 'draft-8', legacyHeaders: false };
