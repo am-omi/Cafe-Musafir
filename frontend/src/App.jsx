@@ -15,6 +15,23 @@ function formatMoney(value) {
   return `৳${Number(value || 0).toLocaleString('en-BD')}`;
 }
 
+async function downloadPng(endpoint, filename) {
+  try {
+    const { data } = await api.get(endpoint, { responseType: 'blob' });
+    const objectUrl = URL.createObjectURL(data);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  } catch (error) {
+    const status = error.response?.status;
+    window.alert(status ? `PNG download failed (HTTP ${status}).` : 'PNG download failed. Check your connection and try again.');
+  }
+}
+
 function Brand({ compact = false }) {
   return (
     <div className={`brand ${compact ? 'brand--compact' : ''}`}>
@@ -373,8 +390,13 @@ function TablesPage() {
   const [tables, setTables] = useState([]);
   const [name, setName] = useState('');
   const [number, setNumber] = useState('');
-  const load = () => api.get('/tables').then(({ data }) => setTables(data)).catch(() => {});
-  useEffect(load, []);
+  const [error, setError] = useState('');
+  const load = () => api.get('/tables')
+    .then(({ data }) => { setTables(data); setError(''); })
+    .catch((e) => setError(e.response?.data?.error || 'Could not load tables'));
+  useEffect(() => {
+    load();
+  }, []);
   const add = async (event) => {
     event.preventDefault();
     await api.post('/tables', { name, number });
@@ -388,12 +410,13 @@ function TablesPage() {
     <div className="page">
       <div className="page-heading"><div><p>Dining area</p><h1>Tables & QR codes</h1></div></div>
       <form className="inline-form" onSubmit={add}><input placeholder="Table name" value={name} onChange={(e) => setName(e.target.value)} required /><input placeholder="Number" value={number} onChange={(e) => setNumber(e.target.value)} required /><button className="primary-button" type="submit">Add table</button></form>
+      {error && <p className="error-box">{error}</p>}
       <div className="card-grid">
         {tables.map((table) => (
           <article className="resource-card" key={table._id}>
             <div className="resource-icon"><QrCode /></div><div><h3>{table.name}</h3><p>{table.active ? 'Active' : 'Inactive'} · Table {table.number}</p></div>
             <div className="resource-actions">
-              <a href={`${api.defaults.baseURL}/tables/${table._id}/qr`} download>Download PNG</a>
+              <button onClick={() => downloadPng(`/tables/${table._id}/qr`, `table-${table.number}-qr.png`)}>Download PNG</button>
               <button onClick={async () => { await api.post(`/tables/${table._id}/regenerate`); load(); }}>Regenerate</button>
               <button onClick={async () => { await api.patch(`/tables/${table._id}`, { active: !table.active, name: table.name, number: table.number }); load(); }}>{table.active ? 'Deactivate' : 'Activate'}</button>
               <button className="icon-danger" onClick={() => remove(table)}><Trash2 size={16} /></button>
@@ -408,13 +431,20 @@ function TablesPage() {
 function ProductsPage() {
   const [products, setProducts] = useState([]);
   const [owners, setOwners] = useState([]);
+  const [error, setError] = useState('');
   const [form, setForm] = useState({ name: '', description: '', price: '', category: '', owner: '', imageUrl: '', active: true });
   const load = async () => {
-    const [productResult, ownerResult] = await Promise.all([api.get('/admin/products'), api.get('/owners')]);
-    setProducts(productResult.data); setOwners(ownerResult.data);
-    if (!form.owner && ownerResult.data[0]) setForm((current) => ({ ...current, owner: ownerResult.data[0]._id }));
+    try {
+      const [productResult, ownerResult] = await Promise.all([api.get('/admin/products'), api.get('/owners')]);
+      setProducts(productResult.data); setOwners(ownerResult.data); setError('');
+      if (!form.owner && ownerResult.data[0]) setForm((current) => ({ ...current, owner: ownerResult.data[0]._id }));
+    } catch (e) {
+      setError(e.response?.data?.error || 'Could not load menu products');
+    }
   };
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+  }, []);
   const save = async (event) => {
     event.preventDefault();
     await api.post('/products', form);
@@ -434,7 +464,7 @@ function ProductsPage() {
           <label>Image URL<input value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} /></label>
           <button className="primary-button" type="submit">Add to menu</button>
         </form>
-        <section className="panel"><h2>Products</h2><div className="product-admin-list">{products.map((product) => (
+        <section className="panel"><h2>Products</h2>{error && <p className="error-box">{error}</p>}<div className="product-admin-list">{products.map((product) => (
           <div key={product._id}><div><strong>{product.name}</strong><span>{formatMoney(product.price)} · {product.owner?.name}</span></div><button onClick={async () => { await api.patch(`/products/${product._id}`, { active: !product.active }); load(); }}>{product.active ? 'Deactivate' : 'Activate'}</button></div>
         ))}</div></section>
       </div>
@@ -448,7 +478,7 @@ function ReviewPage() {
   const save = async (event) => { event.preventDefault(); await api.put('/review', { url }); };
   return (
     <div className="page"><div className="page-heading"><div><p>Customer feedback</p><h1>Review QR</h1></div></div>
-      <section className="panel review-panel"><div className="review-icon"><QrCode /></div><form onSubmit={save}><label>Review destination URL<input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." required /></label><button className="primary-button" type="submit">Save URL</button></form><a className="secondary-button" href={`${api.defaults.baseURL}/review/qr`} download><Download size={17} /> Download PNG</a></section>
+      <section className="panel review-panel"><div className="review-icon"><QrCode /></div><form onSubmit={save}><label>Review destination URL<input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." required /></label><button className="primary-button" type="submit">Save URL</button></form><button className="secondary-button" onClick={() => downloadPng('/review/qr', 'cafe-musafir-review-qr.png')}><Download size={17} /> Download PNG</button></section>
     </div>
   );
 }

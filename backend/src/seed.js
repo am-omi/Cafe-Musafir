@@ -6,13 +6,14 @@ import { Admin, Owner, Table, Product, ReviewSettings } from './models.js';
 await mongoose.connect(process.env.MONGODB_URI);
 
 const owners = [
-  { code: 1, name: 'Owner 01 - Tea & Snacks' },
-  { code: 2, name: 'Owner 02 - Fuchka & Doi' },
-  { code: 3, name: 'Owner 03 - Halim & Muri' }
+  { code: 1, name: 'Mehadi' },
+  { code: 2, name: 'Shuvo' },
+  { code: 3, name: 'Shakil' }
 ];
 
 for (const owner of owners) await Owner.findOneAndUpdate({ code: owner.code }, owner, { upsert: true, new: true });
-const ownerDocs = await Owner.find().sort({ code: 1 });
+const ownerDocs = await Owner.find().sort({ code: 1 }).lean();
+const ownerByCode = new Map(ownerDocs.map(owner => [owner.code, owner]));
 
 if (await Admin.countDocuments() === 0) {
   await Admin.create({
@@ -31,15 +32,28 @@ if (await Table.countDocuments() === 0) {
   ]);
 }
 
-if (await Product.countDocuments() === 0) {
-  await Product.insertMany([
-    { name: 'Milk Tea', description: 'Fresh and comforting', price: 40, category: 'Tea', owner: ownerDocs[0]._id },
-    { name: 'Paratha', description: 'Warm traditional paratha', price: 30, category: 'Snacks', owner: ownerDocs[0]._id },
-    { name: 'Fuchka', description: 'Crispy 6-piece serving', price: 60, category: 'Fuchka', owner: ownerDocs[1]._id },
-    { name: 'Doi', description: 'Sweet traditional yogurt', price: 50, category: 'Sweets', owner: ownerDocs[1]._id },
-    { name: 'Halim', description: 'Slow-cooked beef halim', price: 100, category: 'Main', owner: ownerDocs[2]._id },
-    { name: 'Jhalmuri', description: 'Spicy puffed rice', price: 50, category: 'Snacks', owner: ownerDocs[2]._id }
-  ]);
+const sampleProductNames = ['Milk Tea', 'Paratha', 'Fuchka', 'Doi', 'Halim', 'Jhalmuri'];
+await Product.updateMany({ name: { $in: sampleProductNames } }, { $set: { active: false } });
+
+const products = [
+  { name: 'Red Tea', price: 10, category: 'Tea', ownerCode: 1 },
+  { name: 'Milk Tea', price: 20, category: 'Tea', ownerCode: 1 },
+  { name: 'Malai Tea', price: 30, category: 'Tea', ownerCode: 1 },
+  { name: 'Burned Bread', price: 15, category: 'Bread', ownerCode: 1 },
+  { name: 'Malai Bread', price: 50, category: 'Bread', ownerCode: 1 },
+  { name: 'Fuska', price: 50, category: 'Fuska & Chotpoti', ownerCode: 2 },
+  { name: 'Chotpoti', price: 50, category: 'Fuska & Chotpoti', ownerCode: 2 },
+  { name: 'Jhal Muri Regular', price: 20, category: 'Jhal Muri', ownerCode: 3 },
+  { name: 'Jhal Muri Special', price: 30, category: 'Jhal Muri', ownerCode: 3 },
+  { name: 'Halim', price: 50, category: 'Main', ownerCode: 3 }
+];
+
+for (const { ownerCode, ...product } of products) {
+  await Product.findOneAndUpdate(
+    { name: product.name },
+    { $set: { ...product, owner: ownerByCode.get(ownerCode)._id, active: true } },
+    { upsert: true, new: true, runValidators: true }
+  );
 }
 
 await ReviewSettings.findOneAndUpdate(
