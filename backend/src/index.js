@@ -14,8 +14,9 @@ import sharp from 'sharp';
 import { Server } from 'socket.io';
 import {
   Admin, Owner, Table, Product, Order, Payment, Notification,
-  ReviewSettings, Counter
+  ReviewSettings, CustomerReview, Counter
 } from './models.js';
+import { parseReviewInput } from './reviewInput.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -27,6 +28,13 @@ const io = new Server(server, {
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173', credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 150, standardHeaders: 'draft-8', legacyHeaders: false }));
+const reviewSubmissionLimit = rateLimit({
+  windowMs: 60 * 60_000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Too many reviews submitted. Please try again later.' }
+});
 
 const JWT_SECRET = process.env.JWT_SECRET || 'development-only-secret-change-me';
 const isProduction = process.env.NODE_ENV === 'production';
@@ -172,6 +180,68 @@ app.get('/api/review/qr', auth, async (_req, res, next) => {
     res.set('Content-Type', 'image/png');
     res.set('Content-Disposition', 'attachment; filename="cafe-musafir-review-qr.png"');
     res.send(png);
+  } catch (error) { next(error); }
+});
+
+app.get('/api/review/feedback-qr', auth, async (_req, res, next) => {
+  try {
+    const png = await qrPng(publicUrl('/review'));
+    res.set('Content-Type', 'image/png');
+    res.set('Content-Disposition', 'attachment; filename="cafe-musafir-feedback-qr.png"');
+    res.send(png);
+  } catch (error) { next(error); }
+});
+
+app.get('/api/reviews', async (_req, res, next) => {
+  try {
+    const [reviews, settings] = await Promise.all([
+      CustomerReview.find({ status: 'approved' })
+        .select('displayName rating comment createdAt')
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .lean(),
+      ReviewSettings.findOne().select('url').lean()
+    ]);
+    res.json({ reviews, externalUrl: settings?.url || '' });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/reviews', reviewSubmissionLimit, async (req, res, next) => {
+  try {
+    await CustomerReview.create({
+      ...parseReviewInput(req.body),
+      status: 'pending'
+    });
+    res.status(201).json({ message: 'Thank you. Your review will appear after approval.' });
+  } catch (error) { next(error); }
+});
+
+app.get('/api/admin/reviews', auth, async (req, res, next) => {
+  try {
+    const status = req.query.status || 'pending';
+    if (!['pending', 'approved', 'rejected', 'all'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid review status filter.' });
+    }
+    const filter = status === 'all' ? {} : { status };
+    const reviews = await CustomerReview.find(filter).sort({ createdAt: -1 }).limit(200).lean();
+    res.json(reviews);
+  } catch (error) { next(error); }
+});
+
+app.patch('/api/admin/reviews/:id/status', auth, async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid review ID.' });
+    const status = req.body?.status;
+    if (!['pending', 'approved', 'rejected'].includes(status)) {
+      return res.status(400).json({ error: 'Review status must be pending, approved, or rejected.' });
+    }
+    const review = await CustomerReview.findByIdAndUpdate(
+      req.params.id,
+      { status },
+      { new: true, runValidators: true }
+    );
+    if (!review) return res.status(404).json({ error: 'Review not found.' });
+    res.json(review);
   } catch (error) { next(error); }
 });
 

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import {
-  BarChart3, Bell, ChevronRight, ClipboardList, Download, LayoutDashboard,
-  LogOut, Menu as MenuIcon, Minus, Plus, QrCode, Search, ShoppingBag,
-  Table2, Trash2, UtensilsCrossed, WalletCards
+  BarChart3, Bell, Check, ChevronRight, ClipboardList, Download, ExternalLink,
+  LayoutDashboard, LogOut, Menu as MenuIcon, Minus, Plus, QrCode, Search,
+  ShoppingBag, Star, Table2, Trash2, UtensilsCrossed, WalletCards, X
 } from 'lucide-react';
 import { io } from 'socket.io-client';
 import api from './api';
@@ -13,6 +13,16 @@ const socketUrl = import.meta.env.VITE_SOCKET_URL || window.location.origin;
 
 function formatMoney(value) {
   return `৳${Number(value || 0).toLocaleString('en-BD')}`;
+}
+
+function ReviewStars({ rating }) {
+  return (
+    <div className="review-stars" aria-label={`${rating} out of 5 stars`}>
+      {Array.from({ length: 5 }, (_, index) => (
+        <Star key={index} size={16} fill={index < rating ? 'currentColor' : 'none'} />
+      ))}
+    </div>
+  );
 }
 
 async function downloadPng(endpoint, filename) {
@@ -130,6 +140,7 @@ function CustomerOrder() {
           <a className="primary-button" href={`${api.defaults.baseURL}/orders/${order.customerReference}/token.png`} download>
             <Download size={18} /> Download token PNG
           </a>
+          <Link className="secondary-button order-review-link" to="/review">Share your feedback</Link>
         </div>
       </main>
     );
@@ -242,7 +253,7 @@ function AdminLayout() {
     ['/admin/orders', ClipboardList, 'Orders'],
     ['/admin/tables', Table2, 'Tables & QR'],
     ['/admin/products', UtensilsCrossed, 'Menu'],
-    ['/admin/review', QrCode, 'Review QR'],
+    ['/admin/review', QrCode, 'Reviews & QR'],
     ['/admin/reports', BarChart3, 'Reports']
   ];
   return (
@@ -474,12 +485,209 @@ function ProductsPage() {
 
 function ReviewPage() {
   const [url, setUrl] = useState('');
-  useEffect(() => { api.get('/review').then(({ data }) => setUrl(data.url || '')).catch(() => {}); }, []);
-  const save = async (event) => { event.preventDefault(); await api.put('/review', { url }); };
+  const [reviews, setReviews] = useState([]);
+  const [status, setStatus] = useState('pending');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busyReviewId, setBusyReviewId] = useState('');
+
+  useEffect(() => {
+    api.get('/review')
+      .then(({ data }) => setUrl(data.url || ''))
+      .catch((e) => setError(e.response?.data?.error || 'Could not load review settings.'));
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/admin/reviews', { params: { status } })
+      .then(({ data }) => { if (active) setReviews(data); })
+      .catch((e) => { if (active) setError(e.response?.data?.error || 'Could not load customer reviews.'); });
+    return () => { active = false; };
+  }, [status]);
+
+  const save = async (event) => {
+    event.preventDefault();
+    setError('');
+    setNotice('');
+    try {
+      await api.put('/review', { url });
+      setNotice('External review destination saved.');
+    } catch (e) {
+      setError(e.response?.data?.error || 'Could not save the review destination.');
+    }
+  };
+
+  const moderate = async (review, nextStatus) => {
+    setError('');
+    setNotice('');
+    setBusyReviewId(review._id);
+    try {
+      const { data } = await api.patch(`/admin/reviews/${review._id}/status`, { status: nextStatus });
+      setReviews((current) => status === 'all'
+        ? current.map((item) => item._id === review._id ? data : item)
+        : current.filter((item) => item._id !== review._id));
+      setNotice(`Review ${nextStatus === 'approved' ? 'approved' : nextStatus === 'rejected' ? 'hidden' : 'updated'}.`);
+    } catch (e) {
+      setError(e.response?.data?.error || 'Could not update the review.');
+    } finally {
+      setBusyReviewId('');
+    }
+  };
+
   return (
-    <div className="page"><div className="page-heading"><div><p>Customer feedback</p><h1>Review QR</h1></div></div>
-      <section className="panel review-panel"><div className="review-icon"><QrCode /></div><form onSubmit={save}><label>Review destination URL<input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." required /></label><button className="primary-button" type="submit">Save URL</button></form><button className="secondary-button" onClick={() => downloadPng('/review/qr', 'cafe-musafir-review-qr.png')}><Download size={17} /> Download PNG</button></section>
+    <div className="page">
+      <div className="page-heading"><div><p>Customer feedback</p><h1>Reviews & QR</h1></div></div>
+      {error && <p className="error-box" role="alert">{error}</p>}
+      {notice && <p className="success-notice" role="status">{notice}</p>}
+      <section className="panel review-settings-panel">
+        <div className="review-icon"><QrCode /></div>
+        <div className="review-settings-content">
+          <h2>Review links and QR codes</h2>
+          <form onSubmit={save}>
+            <label>External review destination<input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." required /></label>
+            <button className="primary-button" type="submit">Save external link</button>
+          </form>
+          <div className="review-qr-actions">
+            <button className="secondary-button" onClick={() => downloadPng('/review/qr', 'cafe-musafir-external-review-qr.png')}>
+              <Download size={17} /> External review QR
+            </button>
+            <button className="secondary-button" onClick={() => downloadPng('/review/feedback-qr', 'cafe-musafir-feedback-qr.png')}>
+              <Download size={17} /> In-app feedback QR
+            </button>
+          </div>
+          <p className="review-hint">The in-app form is open to anyone with its QR. New feedback stays private until approved below.</p>
+        </div>
+      </section>
+
+      <section className="panel review-moderation">
+        <div className="review-moderation-heading">
+          <div><h2>Customer reviews</h2><p>Only approved reviews appear on the public feedback page.</p></div>
+          <div className="review-filter" aria-label="Filter customer reviews">
+            {['pending', 'approved', 'rejected', 'all'].map((filter) => (
+              <button key={filter} className={status === filter ? 'review-filter-active' : ''} onClick={() => setStatus(filter)} type="button">
+                {filter[0].toUpperCase() + filter.slice(1)}
+              </button>
+            ))}
+          </div>
+        </div>
+        {reviews.length ? (
+          <div className="review-admin-list">
+            {reviews.map((review) => (
+              <article className="review-admin-item" key={review._id}>
+                <div className="review-admin-item-head">
+                  <div><strong>{review.displayName || 'Anonymous'}</strong><time>{new Date(review.createdAt).toLocaleDateString('en-BD')}</time></div>
+                  <div className="review-admin-rating"><ReviewStars rating={review.rating} /><span className={`status status-${review.status}`}>{review.status}</span></div>
+                </div>
+                <p>{review.comment || 'Rating only'}</p>
+                <div className="review-admin-actions">
+                  {review.status !== 'approved' && <button className="review-approve" disabled={busyReviewId === review._id} onClick={() => moderate(review, 'approved')}><Check size={16} /> Approve</button>}
+                  {review.status !== 'rejected' && <button className="review-reject" disabled={busyReviewId === review._id} onClick={() => moderate(review, 'rejected')}><X size={16} /> Reject</button>}
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : <p className="empty-state">No {status === 'all' ? '' : `${status} `}reviews yet.</p>}
+      </section>
     </div>
+  );
+}
+
+function PublicReviewPage() {
+  const [rating, setRating] = useState(0);
+  const [displayName, setDisplayName] = useState('');
+  const [comment, setComment] = useState('');
+  const [reviews, setReviews] = useState([]);
+  const [externalUrl, setExternalUrl] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/reviews')
+      .then(({ data }) => {
+        if (active) {
+          setReviews(data.reviews || []);
+          setExternalUrl(data.externalUrl || '');
+        }
+      })
+      .catch((e) => { if (active) setError(e.response?.data?.error || 'Could not load reviews.'); });
+    return () => { active = false; };
+  }, []);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!rating) {
+      setError('Choose a star rating before submitting.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      await api.post('/reviews', { rating, displayName, comment });
+      setSubmitted(true);
+      setRating(0);
+      setDisplayName('');
+      setComment('');
+    } catch (e) {
+      setError(e.response?.data?.error || 'Your review could not be submitted. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <main className="public-review-shell">
+      <header className="public-review-header"><Brand /></header>
+      <div className="public-review-content">
+        <section className="public-review-intro">
+          <p className="eyebrow">Customer feedback</p>
+          <h1>How was your visit?</h1>
+          <p>Your feedback helps Café Musafir serve you better.</p>
+        </section>
+        <section className="panel public-review-form-panel">
+          {submitted ? (
+            <div className="review-thanks" role="status">
+              <div className="success-mark">✓</div>
+              <h2>Thank you for your feedback!</h2>
+              <p>Your review has been received and will appear here after approval.</p>
+              {externalUrl && <a className="secondary-button" href={externalUrl} target="_blank" rel="noreferrer"><ExternalLink size={17} /> Also review us externally</a>}
+            </div>
+          ) : (
+            <form onSubmit={submit}>
+              <fieldset className="review-rating-field">
+                <legend>Your rating <span aria-hidden="true">*</span></legend>
+                <div className="review-rating-picker" aria-label="Choose a rating">
+                  {Array.from({ length: 5 }, (_, index) => {
+                    const value = index + 1;
+                    return (
+                      <button key={value} type="button" aria-pressed={rating === value} aria-label={`${value} star${value === 1 ? '' : 's'}`} onClick={() => setRating(value)}>
+                        <Star size={30} fill={index < rating ? 'currentColor' : 'none'} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              <label>Your name (optional)<input value={displayName} maxLength={80} onChange={(e) => setDisplayName(e.target.value)} placeholder="Anonymous" /></label>
+              <label>Comment (optional)<textarea value={comment} maxLength={1000} rows={4} onChange={(e) => setComment(e.target.value)} placeholder="Tell us about your experience..." /></label>
+              {error && <p className="error-box" role="alert">{error}</p>}
+              <button className="primary-button" type="submit" disabled={loading || !rating}>{loading ? 'Submitting…' : 'Submit review'}</button>
+            </form>
+          )}
+        </section>
+        {externalUrl && !submitted && <a className="public-external-review" href={externalUrl} target="_blank" rel="noreferrer"><ExternalLink size={16} /> Leave an external review instead</a>}
+        <section className="public-approved-reviews">
+          <h2>Guest reviews</h2>
+          {reviews.length ? reviews.map((review) => (
+            <article className="public-review-item" key={review._id}>
+              <div className="public-review-item-head"><strong>{review.displayName || 'Anonymous'}</strong><ReviewStars rating={review.rating} /></div>
+              <p>{review.comment || 'Shared a rating'}</p>
+              <time>{new Date(review.createdAt).toLocaleDateString('en-BD')}</time>
+            </article>
+          )) : <p className="empty-state">No published reviews yet. You can be the first to share feedback.</p>}
+        </section>
+      </div>
+    </main>
   );
 }
 
@@ -514,6 +722,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/order/:qrIdentifier" element={<CustomerOrder />} />
+        <Route path="/review" element={<PublicReviewPage />} />
         <Route path="/admin/login" element={<Login />} />
         <Route path="/admin/*" element={<Protected><AdminLayout /></Protected>} />
         <Route path="*" element={<Navigate to="/admin/login" replace />} />

@@ -88,6 +88,15 @@ const reviewSchema = new Schema({
   qrIdentifier: { type: String, required: true, unique: true, default: 'cafe-musafir-review' }
 }, { timestamps: true });
 
+const customerReviewSchema = new Schema({
+  displayName: { type: String, trim: true, default: '', maxlength: 80 },
+  rating: { type: Number, required: true, min: 1, max: 5, validate: Number.isInteger },
+  comment: { type: String, trim: true, default: '', maxlength: 1000 },
+  status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' }
+}, { timestamps: true });
+
+customerReviewSchema.index({ status: 1, createdAt: -1 });
+
 const counterSchema = new Schema({
   name: { type: String, required: true, unique: true },
   sequence: { type: Number, required: true, default: 0 }
@@ -101,4 +110,5 @@ export const Order = mongoose.model('Order', orderSchema);
 export const Payment = mongoose.model('Payment', paymentSchema);
 export const Notification = mongoose.model('Notification', notificationSchema);
 export const ReviewSettings = mongoose.model('ReviewSettings', reviewSchema);
+export const CustomerReview = mongoose.model('CustomerReview', customerReviewSchema);
 export const Counter = mongoose.model('Counter', counterSchema);
