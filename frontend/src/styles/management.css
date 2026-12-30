@@ -256,6 +256,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   border-bottom: 1px solid #eee9df;
   padding: 9px 0;
 }
@@ -275,6 +276,18 @@
   padding: 7px 9px;
   min-height: 36px;
   border-radius: 8px;
+}
+
+.product-admin-actions,
+.product-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.product-admin-actions .product-delete-button {
+  color: var(--danger);
 }
 
 .status-grid > div {

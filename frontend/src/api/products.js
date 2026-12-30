@@ -10,3 +10,5 @@ export const getProducts = () => getData('/admin/products');
 export const createProduct = (product) => client.post('/products', product);
 
 export const updateProduct = (id, changes) => client.patch(`/products/${id}`, changes);
+
+export const deleteProduct = (id) => client.delete(`/products/${id}`);

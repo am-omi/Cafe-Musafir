@@ -3,20 +3,27 @@ import { useState } from 'react';
 const EMPTY_FORM = { name: '', description: '', price: '', category: '', owner: '', imageUrl: '' };
 
 /** `onSave` must resolve to true when the product was saved. */
-export default function ProductForm({ owners, onSave }) {
-  const [form, setForm] = useState(EMPTY_FORM);
+export default function ProductForm({ owners, onSave, product, onCancel }) {
+  const [form, setForm] = useState(product ? {
+    name: product.name,
+    description: product.description || '',
+    price: product.price,
+    category: product.category,
+    owner: product.owner?._id || product.owner || '',
+    imageUrl: product.imageUrl || ''
+  } : EMPTY_FORM);
   const owner = form.owner || owners[0]?._id || '';
 
   const updateField = ({ target }) => setForm((current) => ({ ...current, [target.name]: target.value }));
 
   const submit = async (event) => {
     event.preventDefault();
-    if (await onSave({ ...form, owner, active: true })) setForm(EMPTY_FORM);
+    if (await onSave({ ...form, owner, active: product ? product.active : true }) && !product) setForm(EMPTY_FORM);
   };
 
   return (
     <form className="panel form-panel" onSubmit={submit}>
-      <h2>Add product</h2>
+      <h2>{product ? 'Edit product' : 'Add product'}</h2>
       <label>Name<input name="name" value={form.name} onChange={updateField} required /></label>
       <label>Description<input name="description" value={form.description} onChange={updateField} /></label>
       <div className="form-row">
@@ -30,7 +37,10 @@ export default function ProductForm({ owners, onSave }) {
         </select>
       </label>
       <label>Image URL<input name="imageUrl" value={form.imageUrl} onChange={updateField} /></label>
-      <button className="primary-button" type="submit">Add to menu</button>
+      <div className="product-form-actions">
+        {onCancel && <button className="secondary-button" type="button" onClick={onCancel}>Cancel</button>}
+        <button className="primary-button" type="submit">{product ? 'Save changes' : 'Add to menu'}</button>
+      </div>
     </form>
   );
 }
