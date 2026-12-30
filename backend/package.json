@@ -1,5 +1,5 @@
 {
-  "name": "cafe-musafir-server",
+  "name": "cafe-musafir-backend",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "cafe-musafir": "file:..",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",

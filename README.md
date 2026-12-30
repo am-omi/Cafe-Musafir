@@ -12,13 +12,13 @@ Production-oriented QR restaurant ordering and three-owner management system.
 
 ## Local setup
 
-1. Start MongoDB Atlas and copy `server/.env.example` to `server/.env`.
+1. Start MongoDB locally or MongoDB Atlas, then copy `backend/.env.example` to `backend/.env`.
 2. Install dependencies:
 
    ```powershell
    npm install
-   npm install --prefix server
-   npm install --prefix client
+   npm install --prefix backend
+   npm install --prefix frontend
    ```
 
 3. Seed the database:

@@ -498,7 +498,7 @@ app.get('/api/admin/reports', auth, async (req, res, next) => {
 
 if (isProduction) {
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
-  const clientDist = path.resolve(__dirname, '../../client/dist');
+  const clientDist = path.resolve(__dirname, '../../frontend/dist');
   app.use(express.static(clientDist));
   app.get(/^(?!\/api).*/, (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
 }
