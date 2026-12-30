@@ -8,6 +8,7 @@ import { createIdempotencyKey } from '../../utils/idempotencyKey';
 import { joinCustomerRoom, onCustomerNotification, onOrderUpdate } from '../../utils/socket';
 import CartBar from './CartBar';
 import MenuProductCard from './MenuProductCard';
+import OrderPreview from './OrderPreview';
 import RunningBill from './RunningBill';
 
 export default function PublicMenuPage() {
@@ -18,6 +19,7 @@ export default function PublicMenuPage() {
   const [order, setOrder] = useState(null);
   const [notification, setNotification] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
   // Load products and any existing open order
   useEffect(() => {
@@ -72,6 +74,9 @@ export default function PublicMenuPage() {
     });
   };
 
+  const openPreview = () => setShowPreview(true);
+  const closePreview = () => setShowPreview(false);
+
   const submitOrder = async () => {
     setSubmitting(true);
     setError('');
@@ -82,8 +87,10 @@ export default function PublicMenuPage() {
       );
       setOrder(result);
       setCart({});
+      setShowPreview(false);
     } catch (failure) {
       setError(getErrorMessage(failure, 'Order could not be placed'));
+      setShowPreview(false);
     } finally {
       setSubmitting(false);
     }
@@ -144,9 +151,19 @@ export default function PublicMenuPage() {
             ))}
           </div>
           {cartItems.length > 0 && (
-            <CartBar items={cartItems} disabled={submitting} isAddition={!!order} onSubmit={submitOrder} />
+            <CartBar items={cartItems} disabled={submitting} isAddition={!!order} onSubmit={openPreview} />
           )}
         </main>
+      )}
+
+      {/* Order confirmation preview */}
+      {showPreview && (
+        <OrderPreview
+          items={cartItems}
+          onConfirm={submitOrder}
+          onCancel={closePreview}
+          submitting={submitting}
+        />
       )}
     </>
   );

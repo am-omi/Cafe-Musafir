@@ -536,3 +536,156 @@
     font-size: 24px;
   }
 }
+
+/* Order Preview Modal */
+.order-preview-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+
+.order-preview {
+  background: white;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 440px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.preview-header h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--brown);
+}
+
+.close-button {
+  background: none;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  color: #9a8c7a;
+  border-radius: 8px;
+}
+
+.close-button:hover {
+  background: #f5f1ea;
+  color: var(--brown);
+}
+
+.preview-items {
+  padding: 16px 20px;
+}
+
+.preview-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #f0ebe3;
+  gap: 12px;
+}
+
+.preview-item:last-child {
+  border-bottom: none;
+}
+
+.preview-item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.preview-item-name {
+  font-weight: 600;
+  color: var(--brown);
+}
+
+.preview-item-price {
+  font-size: 12px;
+  color: #9a8c7a;
+}
+
+.preview-item-qty {
+  color: #6f624f;
+  font-size: 14px;
+  min-width: 40px;
+  text-align: center;
+}
+
+.preview-item-subtotal {
+  font-weight: 600;
+  color: var(--green);
+  min-width: 80px;
+  text-align: right;
+}
+
+.preview-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: #f9f7f4;
+  font-size: 20px;
+}
+
+.preview-total span {
+  color: var(--brown);
+}
+
+.preview-total strong {
+  color: var(--green);
+}
+
+.preview-actions {
+  display: flex;
+  gap: 12px;
+  padding: 20px;
+}
+
+.preview-actions button {
+  flex: 1;
+  height: 48px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.preview-actions .secondary-button {
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--brown);
+}
+
+.preview-actions .secondary-button:hover {
+  background: #f9f7f4;
+}
+
+.preview-actions .primary-button {
+  background: var(--green);
+  border: none;
+  color: white;
+}
+
+.preview-actions .primary-button:hover {
+  background: #1a5a3a;
+}
+
+.preview-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
