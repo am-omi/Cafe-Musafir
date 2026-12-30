@@ -1,8 +1,20 @@
-import { Bell, CheckCircle, ClipboardCopy, XCircle } from 'lucide-react';
+import { Bell, Calendar, CheckCircle, ClipboardCopy, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Brand from '../../components/Brand';
 import { formatMoney } from '../../utils/format';
+
+function formatDateTime(dateString) {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  return date.toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
 
 function StatusBadge({ order }) {
   if (order.paymentStatus === 'paid') {
@@ -57,6 +69,10 @@ export default function RunningBill({ order, notification, onStartNewOrder }) {
           {order.tableNumber && <span>Table {order.tableNumber} · </span>}
           <StatusBadge order={order} />
         </p>
+        <p className="bill-date">
+          <Calendar size={14} />
+          Ordered: {formatDateTime(order.createdAt)}
+        </p>
       </header>
 
       <div className="bill-items">
@@ -83,8 +99,12 @@ export default function RunningBill({ order, notification, onStartNewOrder }) {
 
       {isPaid && (
         <div className="bill-paid-message">
-          <CheckCircle size={24} />
-          <p>Thank you for your payment!</p>
+          <CheckCircle size={32} />
+          <p>Payment Confirmed!</p>
+          <p className="bill-paid-date">
+            <Calendar size={14} />
+            {formatDateTime(order.paymentTimestamp || order.closedAt || order.updatedAt)}
+          </p>
         </div>
       )}
 
