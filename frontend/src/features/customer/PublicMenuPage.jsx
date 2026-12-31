@@ -6,8 +6,8 @@ import Brand from '../../components/Brand';
 import { MAX_ITEM_QUANTITY } from '../../constants/orders';
 import { createIdempotencyKey } from '../../utils/idempotencyKey';
 import { joinCustomerRoom, onCustomerNotification, onOrderUpdate } from '../../utils/socket';
-import CartBar from './CartBar';
-import MenuProductCard from './MenuProductCard';
+import CustomerMenu from './CustomerMenu';
+import MenuSkeleton from './MenuSkeleton';
 import OrderPreview from './OrderPreview';
 import RunningBill from './RunningBill';
 
@@ -21,8 +21,9 @@ export default function PublicMenuPage() {
   const [submitting, setSubmitting] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
 
-  // Load products and any existing open order
-  useEffect(() => {
+  const loadMenu = () => {
+    setLoading(true);
+    setError('');
     Promise.all([getPublicMenu(), getCurrentOrder()])
       .then(([menuProducts, existingOrder]) => {
         setProducts(menuProducts);
@@ -30,6 +31,11 @@ export default function PublicMenuPage() {
       })
       .catch((failure) => setError(getErrorMessage(failure, 'Could not load menu')))
       .finally(() => setLoading(false));
+  };
+
+  // Load products and any existing open order
+  useEffect(() => {
+    loadMenu();
   }, []);
 
   // Listen to socket events when we have an order
@@ -55,17 +61,19 @@ export default function PublicMenuPage() {
     };
   }, [customerReference]);
 
-  const categories = useMemo(
-    () => [...new Set(products.map((p) => p.category))],
-    [products]
-  );
-
   const cartItems = useMemo(
     () => products
       .filter((product) => cart[product._id])
       .map((product) => ({ product, quantity: cart[product._id] })),
     [products, cart]
   );
+
+  // Close review sheet automatically if user removes the last item inside it
+  useEffect(() => {
+    if (showPreview && cartItems.length === 0) {
+      setShowPreview(false);
+    }
+  }, [showPreview, cartItems.length]);
 
   const changeQuantity = (productId, delta) => {
     setCart(({ [productId]: quantity = 0, ...others }) => {
@@ -103,11 +111,23 @@ export default function PublicMenuPage() {
   };
 
   if (loading) {
-    return <div className="center-state"><Brand /><p>Loading menu...</p></div>;
+    return <MenuSkeleton subtitle="Freshly crafted menu" />;
   }
 
   if (error && products.length === 0) {
-    return <div className="center-state"><Brand /><p className="error-text">{error}</p></div>;
+    return (
+      <div className="grid min-h-dvh place-content-center justify-items-center gap-3.5 bg-cm-canvas px-5 py-7 text-center font-sans text-cm-ink">
+        <Brand variant="customer" subtitle="Freshly crafted menu" />
+        <p className="m-0 max-w-[340px] font-semibold text-[#9b2e26]">{error}</p>
+        <button
+          type="button"
+          onClick={loadMenu}
+          className="inline-flex min-h-[42px] items-center justify-center rounded-xl border-0 bg-cm-forest px-5 font-bold text-[#fffdf8] shadow-[0_4px_12px_rgba(21,62,45,0.2)] transition hover:bg-cm-forest-mid"
+        >
+          Try again
+        </button>
+      </div>
+    );
   }
 
   const isClosed = order?.orderStatus === 'closed';
@@ -125,41 +145,24 @@ export default function PublicMenuPage() {
 
       {/* Menu shown when no order yet, or order is still open for additions */}
       {(!order || !isClosed) && (
-        <main className="customer-shell">
-          <header className="customer-header">
-            <Brand />
-          </header>
-          {error && <p className="customer-error">{error}</p>}
-          <section className="category-strip">
-            {categories.map((category) => <a key={category} href={`#${category}`}>{category}</a>)}
-          </section>
-          <div className="menu-grid">
-            {categories.map((category) => (
-              <section className="category-section" id={category} key={category}>
-                <h2>{category}</h2>
-                <div className="product-grid">
-                  {products.filter((product) => product.category === category).map((product) => (
-                    <MenuProductCard
-                      key={product._id}
-                      product={product}
-                      quantity={cart[product._id] || 0}
-                      onChangeQuantity={(delta) => changeQuantity(product._id, delta)}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-          {cartItems.length > 0 && (
-            <CartBar items={cartItems} disabled={submitting} isAddition={!!order} onSubmit={openPreview} />
-          )}
-        </main>
+        <CustomerMenu
+          products={products}
+          cart={cart}
+          cartItems={cartItems}
+          submitting={submitting}
+          error={error}
+          hasRunningOrder={!!order}
+          onChangeQuantity={changeQuantity}
+          onSubmit={openPreview}
+        />
       )}
 
       {/* Order confirmation preview */}
       {showPreview && (
         <OrderPreview
           items={cartItems}
+          isAddition={!!order}
+          onChangeQuantity={changeQuantity}
           onConfirm={submitOrder}
           onCancel={closePreview}
           submitting={submitting}

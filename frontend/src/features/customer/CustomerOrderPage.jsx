@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getErrorMessage } from '../../api/client';
-import { getMenu } from '../../api/products';
 import { clearSession, getCurrentOrder, placeOrder } from '../../api/orders';
+import { getMenu } from '../../api/products';
 import Brand from '../../components/Brand';
 import { MAX_ITEM_QUANTITY } from '../../constants/orders';
 import { createIdempotencyKey } from '../../utils/idempotencyKey';
 import { joinCustomerRoom, onCustomerNotification, onOrderUpdate } from '../../utils/socket';
 import CustomerMenu from './CustomerMenu';
+import MenuSkeleton from './MenuSkeleton';
 import OrderPreview from './OrderPreview';
 import RunningBill from './RunningBill';
 
@@ -23,11 +24,12 @@ export default function CustomerOrderPage() {
   const [submitting, setSubmitting] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
 
-  // Load menu and any existing open order
-  useEffect(() => {
+  const loadMenu = useCallback(() => {
+    setLoading(true);
+    setError('');
     Promise.all([
       getMenu(qrIdentifier),
-      getCurrentOrder()
+      getCurrentOrder(),
     ])
       .then(([menu, existingOrder]) => {
         setTable(menu.table);
@@ -37,6 +39,11 @@ export default function CustomerOrderPage() {
       .catch((failure) => setError(getErrorMessage(failure, 'Could not open this menu')))
       .finally(() => setLoading(false));
   }, [qrIdentifier]);
+
+  // Load menu and any existing open order
+  useEffect(() => {
+    loadMenu();
+  }, [loadMenu]);
 
   // Listen to socket events when we have an order
   const customerReference = order?.customerReference;
@@ -69,6 +76,12 @@ export default function CustomerOrderPage() {
     [products, cart]
   );
 
+  useEffect(() => {
+    if (showPreview && cartItems.length === 0) {
+      setShowPreview(false);
+    }
+  }, [showPreview, cartItems.length]);
+
   const changeQuantity = (productId, delta) => {
     setCart(({ [productId]: quantity = 0, ...others }) => {
       const next = Math.min(quantity + delta, MAX_ITEM_QUANTITY);
@@ -86,7 +99,7 @@ export default function CustomerOrderPage() {
       const result = await placeOrder(
         {
           qrIdentifier,
-          items: cartItems.map(({ product, quantity }) => ({ product: product._id, quantity }))
+          items: cartItems.map(({ product, quantity }) => ({ product: product._id, quantity })),
         },
         createIdempotencyKey()
       );
@@ -108,11 +121,23 @@ export default function CustomerOrderPage() {
   };
 
   if (loading) {
-    return <div className="center-state"><Brand /><p>Loading menu…</p></div>;
+    return <MenuSkeleton subtitle="Table ordering" />;
   }
 
   if (error && !table) {
-    return <div className="center-state"><Brand /><p className="error-text">{error}</p></div>;
+    return (
+      <div className="grid min-h-dvh place-content-center justify-items-center gap-3.5 bg-cm-canvas px-5 py-7 text-center font-sans text-cm-ink">
+        <Brand variant="customer" subtitle="Table ordering" />
+        <p className="m-0 max-w-[340px] font-semibold text-[#9b2e26]">{error}</p>
+        <button
+          type="button"
+          onClick={loadMenu}
+          className="inline-flex min-h-[42px] items-center justify-center rounded-xl border-0 bg-cm-forest px-5 font-bold text-[#fffdf8] shadow-[0_4px_12px_rgba(21,62,45,0.2)] transition hover:bg-cm-forest-mid"
+        >
+          Try again
+        </button>
+      </div>
+    );
   }
 
   // Show bill only after order is closed (paid or cancelled)
@@ -148,6 +173,9 @@ export default function CustomerOrderPage() {
       {showPreview && (
         <OrderPreview
           items={cartItems}
+          table={table}
+          isAddition={!!order}
+          onChangeQuantity={changeQuantity}
           onConfirm={submitOrder}
           onCancel={closePreview}
           submitting={submitting}
