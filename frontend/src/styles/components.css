@@ -185,26 +185,28 @@
   overflow-x: auto;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
+@layer base {
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
 
-th {
-  text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.7px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 11px 10px;
-}
+  th {
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 11px 10px;
+  }
 
-td {
-  border-bottom: 1px solid #f0ece4;
-  padding: 12px 10px;
+  td {
+    border-bottom: 1px solid #f0ece4;
+    padding: 12px 10px;
+  }
 }
 
 .status {
@@ -342,8 +344,10 @@ td {
   background: #e8eee9;
 }
 
-tbody tr:hover {
-  background: #f8faf8;
+@layer base {
+  tbody tr:hover {
+    background: #f8faf8;
+  }
 }
 
 .form-panel input:focus,
