@@ -54,6 +54,12 @@ export const getOrderTokenUrl = (customerReference) =>
 export const getOrders = (params) =>
   client.get('/admin/orders', { params }).then(({ data }) => data);
 
+export const getProxyOrders = () =>
+  client.get('/admin/proxy-orders').then(({ data }) => data);
+
+export const createProxyOrder = (order) =>
+  client.post('/admin/proxy-orders', order).then(({ data }) => data);
+
 export const recordPayment = (id, amount, method = 'cash') =>
   client.post(`/admin/orders/${id}/payment`, { amount, method }).then(({ data }) => data);
 

@@ -11,6 +11,7 @@ export default function OrderPreview({
   onConfirm,
   onCancel,
   submitting,
+  contextLabel,
 }) {
   const total = items.reduce((sum, { product, quantity }) => sum + product.price * quantity, 0);
   const totalCount = items.reduce((sum, { quantity }) => sum + quantity, 0);
@@ -54,7 +55,7 @@ export default function OrderPreview({
               {isAddition ? 'Add to Your Order' : 'Review Your Order'}
             </h2>
             <p className="m-0 mt-0.5 text-[12.5px] text-cm-muted">
-              {table ? `Table ${table.number} · ` : ''}
+              {table ? `Table ${table.number} · ` : contextLabel ? 'Walk-in · ' : ''}
               {totalCount} {totalCount === 1 ? 'item' : 'items'}
             </p>
           </div>
@@ -143,7 +144,7 @@ export default function OrderPreview({
           </div>
           <p className="m-0 mb-3.5 flex items-center gap-1.5 text-xs text-cm-muted">
             <Receipt size={14} className="shrink-0" />
-            Pay at the counter or share your order ID with staff.
+            {contextLabel || 'Pay at the counter or share your order ID with staff.'}
           </p>
 
           <div className="grid grid-cols-[auto_1fr] gap-2.5">

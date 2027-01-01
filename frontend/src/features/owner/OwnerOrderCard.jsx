@@ -19,7 +19,7 @@ export default function OwnerOrderCard({ order, onAdvanceItem }) {
   return (
     <article className="order-card">
       <div className="order-card-head">
-        <div><strong>{order.tokenNumber}</strong><span>{order.tableName || (order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in')} · {formatDateTime(order.createdAt)}</span></div>
+        <div><strong>Token No. {order.tokenNumber}</strong><span>{order.tableName || (order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in')} · {formatDateTime(order.createdAt)}</span></div>
         <StatusBadge status={order.status} />
       </div>
       <div className="owner-item-list">

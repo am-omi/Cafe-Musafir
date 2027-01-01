@@ -48,7 +48,7 @@ export default function OrderActionModal({ modal, onClose, onConfirm }) {
   const config = {
     markPaid: {
       eyebrow: 'Confirm cash payment',
-      title: `Mark ${order.tokenNumber} as paid`,
+      title: `Mark Token No. ${order.tokenNumber} as paid`,
       Icon: CheckCircle2,
       iconBg: 'bg-[#ddf2e5] text-[#186237]',
       cta: `Confirm ${formatMoney(order.remainingAmount)}`,
@@ -57,7 +57,7 @@ export default function OrderActionModal({ modal, onClose, onConfirm }) {
     },
     payment: {
       eyebrow: 'Record payment',
-      title: `Payment for ${order.tokenNumber}`,
+      title: `Payment for Token No. ${order.tokenNumber}`,
       Icon: WalletCards,
       iconBg: 'bg-cm-green-soft text-cm-forest',
       cta: 'Save payment',
@@ -66,7 +66,7 @@ export default function OrderActionModal({ modal, onClose, onConfirm }) {
     },
     notify: {
       eyebrow: 'Customer alert',
-      title: `Notify ${order.tokenNumber}`,
+      title: `Notify Token No. ${order.tokenNumber}`,
       Icon: Bell,
       iconBg: 'bg-[#fef3d4] text-[#825c0f]',
       cta: 'Send notification',

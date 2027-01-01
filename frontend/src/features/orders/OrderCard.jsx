@@ -130,10 +130,10 @@ export default function OrderCard({
             <button
               type="button"
               onClick={copyToken}
-              title="Click to copy order ID"
+              title="Click to copy token number"
               className="inline-flex items-center gap-1.5 border-0 bg-transparent p-0 font-display text-[20px] font-bold leading-none tracking-[-0.02em] text-cm-forest transition hover:text-cm-green"
             >
-              <span>{order.tokenNumber}</span>
+              <span>Token No. {order.tokenNumber}</span>
               {copied ? (
                 <Check size={13} className="text-[#1f8a4c]" />
               ) : (
@@ -144,6 +144,11 @@ export default function OrderCard({
               <Table2 size={11} />
               {order.tableName || (order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in')}
             </span>
+            {order.orderType === 'proxy' && (
+              <span className="rounded-full border border-[#e6cb8e] bg-[#fff7e2] px-2 py-0.5 text-[11px] font-bold text-[#6e501f]">
+                Proxy
+              </span>
+            )}
           </div>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11.5px] font-medium text-cm-muted">

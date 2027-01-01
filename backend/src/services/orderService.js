@@ -28,7 +28,7 @@ async function nextTokenNumber() {
     { $inc: { sequence: 1 } },
     { upsert: true, new: true }
   );
-  return `CM-${String(counter.sequence).padStart(5, '0')}`;
+  return String(counter.sequence);
 }
 
 async function loadCartProducts(items) {
@@ -132,25 +132,27 @@ async function addToRunningOrder(sessionToken, { table, items, idempotencyKey })
   return order;
 }
 
-async function createOrder({ table, items, idempotencyKey }) {
-  const sessionToken = createSessionToken();
+async function createOrder({ table, items, idempotencyKey, orderType = 'customer' }) {
+  const sessionToken = orderType === 'customer' ? createSessionToken() : null;
   for (let attempt = 0; attempt < MAX_TOKEN_ATTEMPTS; attempt += 1) {
     try {
       const order = await Order.create({
         tokenNumber: await nextTokenNumber(),
+        orderType,
         businessDate: await getActiveBusinessDate(),
         ...(table && { table: table._id, tableName: table.name, tableNumber: table.number }),
         items,
         ...calculateBill(items),
         customerReference: crypto.randomBytes(24).toString('hex'),
-        sessionTokenHashes: [hashSessionToken(sessionToken)],
+        ...(sessionToken && { sessionTokenHashes: [hashSessionToken(sessionToken)] }),
+        ...(orderType === 'proxy' && { submittedBy: 'admin' }),
         requestKeys: idempotencyKey ? [idempotencyKey] : []
       });
       emitToAdmins('orders:new', order);
       for (const ownerId of new Set(order.items.map((item) => String(item.owner)))) {
         emitToOwner(ownerId, 'owner:orders:update');
       }
-      return { order, created: true, sessionToken };
+      return { order, created: true, ...(sessionToken && { sessionToken }) };
     } catch (error) {
       if (error?.code !== DUPLICATE_KEY_CODE) throw error;
       // The same request arrived twice at once and the other one was saved first.
@@ -186,6 +188,22 @@ export async function placeOrder({ qrIdentifier, items: cartItems, idempotencyKe
   return createOrder({ table, items, idempotencyKey });
 }
 
+export async function createProxyOrder({ items: cartItems, tableId } = {}) {
+  if (!Array.isArray(cartItems) || cartItems.length === 0) throw new HttpError(400, 'Cart is empty');
+
+  let table = null;
+  if (tableId) {
+    if (!mongoose.isValidObjectId(tableId)) throw new HttpError(400, 'Invalid table');
+    table = await Table.findOne({ _id: tableId, active: true });
+    if (!table) throw new HttpError(404, 'Invalid or inactive table');
+  }
+
+  const productsById = await loadCartProducts(cartItems);
+  const items = mergeItems(cartItems.map((cartItem) => createItemSnapshot(cartItem, productsById)));
+  const { order } = await createOrder({ table, items, orderType: 'proxy' });
+  return order;
+}
+
 export async function getCurrentOrder(sessionToken) {
   const order = await findOpenOrderByToken(sessionToken);
   if (!order) throw new HttpError(401, 'This order session has ended.');
@@ -218,8 +236,12 @@ export async function updateOrder(id, applyChange, fields) {
   throw new HttpError(409, 'This order is being updated by someone else. Please try again.');
 }
 
-export function listOrders({ status, table, search, owner, view }) {
+export function listOrders({ status, table, search, owner, view, orderType }) {
   const filter = {};
+  if (orderType) {
+    if (!['customer', 'proxy'].includes(orderType)) throw new HttpError(400, 'Invalid order type.');
+    filter.orderType = orderType;
+  }
   if (view) {
     if (!Object.hasOwn(VIEW_FILTERS, view)) throw new HttpError(400, 'Invalid order view.');
     filter.$and = [VIEW_FILTERS[view]];
@@ -236,6 +258,10 @@ export function listOrders({ status, table, search, owner, view }) {
     .sort({ createdAt: -1 })
     .limit(ORDER_LIST_LIMIT)
     .populate('paymentConfirmedBy', 'name');
+}
+
+export function listProxyOrders(query) {
+  return listOrders({ ...query, orderType: 'proxy' });
 }
 
 export async function updateOwnerItemStatus(orderId, productId, ownerId, status) {

@@ -101,7 +101,7 @@ export default function OrdersPage() {
     const handleDisconnect = () => setSocketConnected(false);
     const handleNewOrder = (payload) => {
       if (chimeRef.current) playNewOrderChime();
-      const label = payload?.tokenNumber ? `New order ${payload.tokenNumber}!` : 'New customer order received!';
+      const label = payload?.tokenNumber ? `New order · Token No. ${payload.tokenNumber}` : 'New customer order received!';
       showToast(label, 'new');
       reload();
     };
@@ -158,7 +158,7 @@ export default function OrdersPage() {
         () => markOrderPaid(order._id, order.remainingAmount),
         'Could not confirm payment.'
       );
-      if (ok) showToast(`${order.tokenNumber} marked as paid`);
+      if (ok) showToast(`Token No. ${order.tokenNumber} marked as paid`);
       return ok;
     }
     if (type === 'payment') {
@@ -166,7 +166,7 @@ export default function OrdersPage() {
         () => recordPayment(order._id, amount, method),
         'Could not record the payment.'
       );
-      if (ok) showToast(`Saved ${formatMoney(amount)} (${method}) for ${order.tokenNumber}`);
+      if (ok) showToast(`Saved ${formatMoney(amount)} (${method}) for Token No. ${order.tokenNumber}`);
       return ok;
     }
     if (type === 'notify') {
@@ -174,7 +174,7 @@ export default function OrdersPage() {
         () => notifyCustomer(order._id, message),
         'Could not notify the customer.'
       );
-      if (ok) showToast(`Alert sent to ${order.tokenNumber}`);
+      if (ok) showToast(`Alert sent for Token No. ${order.tokenNumber}`);
       return ok;
     }
     if (type === 'cancelItem') {
@@ -182,7 +182,7 @@ export default function OrdersPage() {
         () => cancelAdminOrderItem(order._id, modal.item.product),
         'Could not cancel the order item.'
       );
-      if (ok) showToast(`${modal.item.name} cancelled from ${order.tokenNumber}`);
+      if (ok) showToast(`${modal.item.name} cancelled from Token No. ${order.tokenNumber}`);
       return ok;
     }
     return false;
@@ -397,7 +397,7 @@ export default function OrdersPage() {
                   setFilters((current) => ({ ...current, search: '' }));
                 }
               }}
-              placeholder="Search token (e.g. CM-00050) and press Enter…"
+              placeholder="Search token (e.g. 102) and press Enter…"
               aria-label="Search token"
               className="min-h-10 w-full rounded-xl border border-cm-line bg-cm-canvas/45 pl-9 pr-8 text-[13.5px] font-medium text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#9c968a] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(35,99,71,0.11)]"
             />

@@ -25,6 +25,10 @@ export default function CustomerMenu({
   hasRunningOrder,
   onChangeQuantity,
   onSubmit,
+  tableOptions,
+  selectedTableId,
+  onSelectTable,
+  hideReviewLink = false,
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -121,12 +125,24 @@ export default function CustomerMenu({
           <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <Brand variant="customer" subtitle={table ? 'Table ordering' : 'Freshly crafted menu'} />
             <div className="flex shrink-0 items-center gap-2">
-              {table ? (
+              {tableOptions ? (
+                <select
+                  aria-label="Order table"
+                  value={selectedTableId}
+                  onChange={(event) => onSelectTable(event.target.value)}
+                  className="max-w-[150px] rounded-full border border-[#cce0d3] bg-cm-green-soft px-3 py-1.5 text-[13px] font-bold text-cm-forest outline-none focus:border-cm-green"
+                >
+                  <option value="">Walk-in</option>
+                  {tableOptions.map((option) => (
+                    <option value={option._id} key={option._id}>Table {option.number}</option>
+                  ))}
+                </select>
+              ) : table ? (
                 <div className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#cce0d3] bg-cm-green-soft px-3 py-1.5 text-[13px] font-bold text-cm-forest">
                   <Table2 size={15} />
                   <span>Table {table.number}</span>
                 </div>
-              ) : (
+              ) : !hideReviewLink ? (
                 <Link
                   to="/review"
                   aria-label="Leave a review"
@@ -135,7 +151,7 @@ export default function CustomerMenu({
                   <MessageSquareHeart size={15} />
                   <span className="hidden min-[421px]:inline">Review</span>
                 </Link>
-              )}
+              ) : null}
             </div>
           </div>
         </header>
@@ -369,13 +385,15 @@ export default function CustomerMenu({
         <div>
           <strong className="font-display text-sm font-bold text-cm-forest">Cafe Musafir</strong> · Freshly prepared with care
         </div>
-        <Link
-          to="/review"
-          className="inline-flex items-center gap-1.5 font-bold text-cm-forest no-underline hover:underline"
-        >
-          <MessageSquareHeart size={14} />
-          Share your feedback
-        </Link>
+        {!hideReviewLink && (
+          <Link
+            to="/review"
+            className="inline-flex items-center gap-1.5 font-bold text-cm-forest no-underline hover:underline"
+          >
+            <MessageSquareHeart size={14} />
+            Share your feedback
+          </Link>
+        )}
       </footer>
 
       {hasCart && (

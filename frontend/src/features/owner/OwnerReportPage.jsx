@@ -21,7 +21,7 @@ const DAILY_COLUMNS = [
 
 const ORDER_COLUMNS = [
   { label: 'Date and time', render: (order) => formatDateTime(order.createdAt) },
-  { label: 'Token', render: (order) => <strong>{order.tokenNumber}</strong> },
+  { label: 'Token No.', render: (order) => <strong>{order.tokenNumber}</strong> },
   { label: 'Table', render: (order) => order.tableNumber },
   { label: 'Status', render: (order) => <StatusBadge status={order.status} /> },
   { label: 'Sales', render: (order) => formatMoney(order.sales) },

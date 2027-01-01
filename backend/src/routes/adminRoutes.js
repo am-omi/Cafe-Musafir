@@ -18,6 +18,8 @@ router.get('/admin/business-day', reportController.getBusinessDay);
 router.post('/admin/business-day/close', reportController.closeBusinessDay);
 
 router.get('/admin/orders', orderController.listOrders);
+router.get('/admin/proxy-orders', orderController.listProxyOrders);
+router.post('/admin/proxy-orders', orderController.createProxyOrder);
 router.patch('/admin/orders/:id/items/:productId/cancel', orderController.cancelItem);
 router.post('/admin/orders/:id/payment', orderController.recordPayment);
 router.post('/admin/orders/:id/mark-paid', orderController.markOrderPaid);

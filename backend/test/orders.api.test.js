@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { io } from 'socket.io-client';
-import { Payment } from '../src/models/index.js';
+import { Order, Payment } from '../src/models/index.js';
 import { ADMIN_LOGIN, OWNER_LOGIN, startTestServer } from './helpers/testServer.js';
 
 let app;
@@ -42,7 +42,7 @@ test('menu is served for an active table only', async () => {
 test('placing an order prices items on the server and splits sales by owner', async () => {
   const { status, data } = await app.request('POST', '/api/orders', { body: orderBody() });
   assert.equal(status, 201);
-  assert.match(data.tokenNumber, /^CM-\d{5}$/);
+  assert.match(data.tokenNumber, /^\d+$/);
   assert.equal(data.totalAmount, 90);
   assert.equal(data.remainingAmount, 90);
   assert.equal(data.paymentStatus, 'unpaid');
@@ -109,6 +109,51 @@ test('admins can filter orders', async () => {
   assert.equal((await admin('GET', '/api/admin/orders?table=99')).data.length, 0);
   assert.ok((await admin('GET', `/api/admin/orders?owner=${app.fixtures.ownerOne._id}`)).data.length > 0);
   assert.equal((await admin('GET', '/api/admin/orders?owner=nope')).status, 400);
+});
+
+test('admins can create and list proxy orders without opening a customer session', async () => {
+  let proxyOrder;
+  let customerOrder;
+  try {
+    const response = await admin('POST', '/api/admin/proxy-orders', {
+      items: [
+        { product: app.fixtures.tea._id, quantity: 2 },
+        { product: app.fixtures.fuska._id, quantity: 1 }
+      ],
+      tableId: app.fixtures.table._id
+    });
+    proxyOrder = response.data;
+    assert.equal(response.status, 201);
+    assert.match(proxyOrder.tokenNumber, /^\d+$/);
+    assert.equal(proxyOrder.orderType, 'proxy');
+    assert.equal(proxyOrder.submittedBy, 'admin');
+    assert.equal(proxyOrder.totalAmount, 90);
+    assert.equal(proxyOrder.tableName, 'Table 01');
+    assert.equal(proxyOrder.sessionToken, undefined);
+    assert.deepEqual((await Order.findById(proxyOrder._id).select('+sessionTokenHashes')).sessionTokenHashes, []);
+
+    customerOrder = await placeOrder({ qrIdentifier: undefined });
+    const proxyOrders = await admin('GET', '/api/admin/proxy-orders');
+    const allOrders = await admin('GET', '/api/admin/orders');
+    assert.deepEqual(proxyOrders.data.map(({ _id }) => _id), [proxyOrder._id]);
+    assert.ok(allOrders.data.some(({ _id }) => _id === proxyOrder._id));
+    assert.ok(allOrders.data.some(({ _id }) => _id === customerOrder._id));
+    assert.equal(customerOrder.orderType, 'customer');
+  } finally {
+    const createdIds = [proxyOrder?._id, customerOrder?._id].filter(Boolean);
+    if (createdIds.length) await Order.deleteMany({ _id: { $in: createdIds } });
+  }
+});
+
+test('proxy order creation is admin-only and validates its cart and table', async () => {
+  assert.equal((await app.request('POST', '/api/admin/proxy-orders', {
+    body: { items: [{ product: app.fixtures.tea._id, quantity: 1 }] }
+  })).status, 401);
+  assert.equal((await admin('POST', '/api/admin/proxy-orders', { items: [] })).status, 400);
+  assert.equal((await admin('POST', '/api/admin/proxy-orders', {
+    items: [{ product: app.fixtures.tea._id, quantity: 1 }],
+    tableId: 'not-a-table-id'
+  })).status, 400);
 });
 
 test('admins can notify customers over sockets without changing fulfillment status', async () => {

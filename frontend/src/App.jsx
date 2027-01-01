@@ -6,6 +6,8 @@ import CustomerOrderPage from './features/customer/CustomerOrderPage';
 import PublicMenuPage from './features/customer/PublicMenuPage';
 import DashboardPage from './features/dashboard/DashboardPage';
 import OrdersPage from './features/orders/OrdersPage';
+import ProxyOrderMenuPage from './features/orders/ProxyOrderMenuPage';
+import ProxyOrdersPage from './features/orders/ProxyOrdersPage';
 import OwnerDashboardPage from './features/owner/OwnerDashboardPage';
 import OwnerReportPage from './features/owner/OwnerReportPage';
 import ProductsPage from './features/products/ProductsPage';
@@ -30,6 +32,8 @@ export default function App() {
         <Route path="/admin" element={<ProtectedRoute role={ROLES.SUPER_ADMIN}><AdminLayout /></ProtectedRoute>}>
           <Route index element={<DashboardPage />} />
           <Route path="orders" element={<OrdersPage />} />
+          <Route path="proxy-orders" element={<ProxyOrdersPage />} />
+          <Route path="proxy-orders/menu" element={<ProxyOrderMenuPage />} />
           <Route path="tables" element={<TablesPage />} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="review" element={<ReviewsPage />} />

@@ -346,7 +346,7 @@ export default function RunningBill({ order, notification, onStartNewOrder }) {
 
               {!isClosed && (
                 <p className="m-0 mt-3 rounded-xl border border-cm-line bg-cm-canvas px-3 py-2.5 text-[12.5px] leading-[1.45] text-cm-ink-soft">
-                  Tell the staff your order ID <strong className="text-cm-forest">{order.tokenNumber}</strong> to pay.
+                  Tell the staff your Token No. <strong className="text-cm-forest">{order.tokenNumber}</strong> to pay.
                   You can add more items from the menu below.
                 </p>
               )}

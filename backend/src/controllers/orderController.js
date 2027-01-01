@@ -29,6 +29,14 @@ export async function listOrders(req, res) {
   res.json(await orderService.listOrders(req.query));
 }
 
+export async function listProxyOrders(req, res) {
+  res.json(await orderService.listProxyOrders(req.query));
+}
+
+export async function createProxyOrder(req, res) {
+  res.status(201).json(await orderService.createProxyOrder(req.body));
+}
+
 export async function cancelItem(req, res) {
   res.json(await orderService.cancelOrderItem(req.params.id, req.params.productId));
 }

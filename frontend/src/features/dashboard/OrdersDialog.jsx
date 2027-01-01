@@ -94,7 +94,7 @@ export default function OrdersDialog({ title, filters, onClose }) {
               <table className="w-full border-collapse text-left text-[13.5px]">
                 <thead className="sticky top-0 z-10 bg-cm-canvas/95 backdrop-blur-sm">
                   <tr className="border-b border-cm-line text-[11px] font-bold uppercase tracking-[0.07em] text-cm-muted">
-                    <th className="py-3 pl-6 pr-3">Token</th>
+                    <th className="py-3 pl-6 pr-3">Token No.</th>
                     <th className="px-3 py-3">Table</th>
                     <th className="px-3 py-3 text-right">Total</th>
                     <th className="px-3 py-3 text-right">Paid</th>

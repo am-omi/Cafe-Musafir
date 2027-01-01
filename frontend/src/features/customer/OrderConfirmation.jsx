@@ -28,6 +28,7 @@ export default function OrderConfirmation({ order, notification }) {
         <p className="m-0 text-[11px] font-extrabold uppercase tracking-[0.09em] text-cm-green">
           Order confirmed
         </p>
+        <p className="mb-0 mt-2 text-xs font-bold uppercase tracking-[0.08em] text-cm-muted">Token No.</p>
         <h1 className="m-0 mt-2 font-display text-3xl font-bold tracking-[-0.025em] text-cm-forest">
           {order.tokenNumber}
         </h1>

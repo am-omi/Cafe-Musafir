@@ -8,7 +8,7 @@ const PAYMENT_COLUMN = {
 };
 
 const getColumns = (compact) => [
-  { label: 'Token', render: (order) => <strong>{order.tokenNumber}</strong> },
+  { label: 'Token No.', render: (order) => <strong>{order.tokenNumber}</strong> },
   { label: 'Table', render: (order) => order.tableNumber },
   { label: 'Total', render: (order) => formatMoney(order.totalAmount) },
   { label: 'Status', render: (order) => <StatusBadge status={order.status} /> },
