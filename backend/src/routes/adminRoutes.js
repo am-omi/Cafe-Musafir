@@ -14,6 +14,8 @@ router.use(['/admin', '/owners', '/tables', '/review'], requireAdmin);
 
 router.get('/admin/dashboard', reportController.getDashboard);
 router.get('/admin/reports', reportController.getReport);
+router.get('/admin/business-day', reportController.getBusinessDay);
+router.post('/admin/business-day/close', reportController.closeBusinessDay);
 
 router.get('/admin/orders', orderController.listOrders);
 router.patch('/admin/orders/:id/items/:productId/cancel', orderController.cancelItem);

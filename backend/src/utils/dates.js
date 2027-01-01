@@ -23,3 +23,16 @@ function parseLocalTime(day, time) {
 export const startOfDay = (day) => parseLocalTime(day, '00:00:00.000');
 
 export const endOfDay = (day) => parseLocalTime(day, '23:59:59.999');
+
+export function isValidDateKey(day) {
+  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const date = new Date(`${day}T00:00:00.000${UTC_OFFSET}`);
+  return !Number.isNaN(date.getTime()) && toDateKey(date) === day;
+}
+
+export function nextDateKey(day) {
+  if (!isValidDateKey(day)) throw new HttpError(400, 'Enter a valid business date.');
+  const date = new Date(`${day}T00:00:00.000${UTC_OFFSET}`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return toDateKey(date);
+}

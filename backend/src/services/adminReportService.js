@@ -3,6 +3,7 @@ import { ORDER_STATUSES } from '../constants/orders.js';
 import { Order } from '../models/index.js';
 import { endOfDay, startOfDay, toDateKey } from '../utils/dates.js';
 import { HttpError } from '../utils/HttpError.js';
+import { getActiveBusinessDay } from './businessDayService.js';
 import { projectOwnerOrder } from './ownerReportService.js';
 
 const RECENT_ORDER_LIMIT = 8;
@@ -34,10 +35,11 @@ const getStatusTotals = () => Order.aggregate([
 ]);
 
 export async function getAdminDashboard() {
-  const [recentOrders, ownerSales, statusTotals] = await Promise.all([
+  const [recentOrders, ownerSales, statusTotals, businessDay] = await Promise.all([
     Order.find().sort({ createdAt: -1 }).limit(RECENT_ORDER_LIMIT),
     getSalesByOwner(),
-    getStatusTotals()
+    getStatusTotals(),
+    getActiveBusinessDay()
   ]);
   const activeTotals = statusTotals.filter(({ _id }) => _id !== 'cancelled');
   const statusCounts = Object.fromEntries(ORDER_STATUSES.map((status) => [
@@ -54,7 +56,8 @@ export async function getAdminDashboard() {
       unpaidAmount: sumBy(activeTotals, 'unpaid')
     },
     ownerSales,
-    recentOrders
+    recentOrders,
+    businessDay
   };
 }
 
@@ -73,7 +76,7 @@ function summarizeProducts(orders) {
 function summarizeDays(orders) {
   const days = new Map();
   for (const order of orders) {
-    const date = toDateKey(order.createdAt);
+    const date = order.businessDate || toDateKey(order.createdAt);
     const row = days.get(date) || { date, orders: 0, sales: 0 };
     row.orders += 1;
     row.sales += order.sales;
@@ -84,6 +87,7 @@ function summarizeDays(orders) {
 
 const projectWholeOrder = (order) => ({
   createdAt: order.createdAt,
+  businessDate: order.businessDate,
   items: order.items,
   sales: order.totalAmount,
   paid: order.paidAmount,
@@ -102,10 +106,14 @@ export async function getAdminReport({ owner, from, to }) {
   const filter = { ...NOT_CANCELLED };
   if (owner) filter['ownerBreakdown.owner'] = owner;
   if (from || to) {
-    filter.createdAt = {
+    const createdAt = {
       ...(from && { $gte: startOfDay(from) }),
       ...(to && { $lte: endOfDay(to) })
     };
+    filter.$or = [
+      { businessDate: { ...(from && { $gte: from }), ...(to && { $lte: to }) } },
+      { businessDate: { $exists: false }, createdAt }
+    ];
   }
   const sourceOrders = await Order.find(filter).sort({ createdAt: -1 }).lean();
   // One order can contain several owners' items, so count only the selected owner's share.

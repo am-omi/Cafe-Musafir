@@ -33,6 +33,7 @@ export function projectOwnerOrder(order, ownerId) {
     status: order.status,
     paymentStatus: order.paymentStatus,
     createdAt: order.createdAt,
+    businessDate: order.businessDate,
     items,
     sales,
     paid,
@@ -59,7 +60,7 @@ function summarizeOrders(orders) {
   const summary = createTotals();
   const days = new Map();
   for (const order of orders) {
-    const date = toDateKey(order.createdAt);
+    const date = order.businessDate || toDateKey(order.createdAt);
     if (!days.has(date)) days.set(date, { date, ...createTotals() });
     addToTotals(days.get(date), order);
     addToTotals(summary, order);

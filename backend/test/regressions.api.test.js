@@ -3,14 +3,17 @@ import { spawnSync } from 'node:child_process';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Order, Payment, Product } from '../src/models/index.js';
-import { ADMIN_LOGIN, startTestServer } from './helpers/testServer.js';
+import { nextDateKey } from '../src/utils/dates.js';
+import { ADMIN_LOGIN, OWNER_LOGIN, startTestServer } from './helpers/testServer.js';
 
 let app;
 let adminToken;
+let ownerToken;
 
 before(async () => {
   app = await startTestServer();
   adminToken = await app.login(ADMIN_LOGIN);
+  ownerToken = await app.login(OWNER_LOGIN);
 });
 after(() => app?.stop());
 
@@ -71,11 +74,40 @@ test('reports use Bangladesh days', async () => {
   await Order.deleteMany({});
   const order = await placeOrder();
   // 02:00 on 10 March in Dhaka is still 9 March in UTC.
-  await Order.collection.updateOne({ tokenNumber: order.tokenNumber }, { $set: { createdAt: new Date('2026-03-09T20:00:00Z') } });
+  await Order.collection.updateOne(
+    { tokenNumber: order.tokenNumber },
+    { $set: { createdAt: new Date('2026-03-09T20:00:00Z') }, $unset: { businessDate: '' } }
+  );
   const sameDay = await admin('GET', '/api/admin/reports?from=2026-03-10&to=2026-03-10');
   assert.deepEqual(sameDay.data.daily.map(({ date }) => date), ['2026-03-10']);
   assert.equal((await admin('GET', '/api/admin/reports?from=2026-03-09&to=2026-03-09')).data.orders, 0);
   assert.equal((await admin('GET', '/api/admin/reports?from=nonsense')).status, 400);
+});
+
+test('admin closes the active business date and new orders use the next date', async () => {
+  await Order.deleteMany({});
+  const { data: currentDay } = await admin('GET', '/api/admin/business-day');
+  const firstOrder = await placeOrder();
+  assert.equal(firstOrder.businessDate, currentDay.activeDate);
+
+  const closed = await admin('POST', '/api/admin/business-day/close', { activeDate: currentDay.activeDate });
+  assert.equal(closed.status, 200);
+  assert.equal(closed.data.closedDate, currentDay.activeDate);
+  assert.equal(closed.data.activeDate, nextDateKey(currentDay.activeDate));
+  assert.equal(
+    (await admin('POST', '/api/admin/business-day/close', { activeDate: currentDay.activeDate })).status,
+    409
+  );
+
+  const secondOrder = await placeOrder();
+  assert.equal(secondOrder.businessDate, closed.data.activeDate);
+  const { data: report } = await admin(
+    'GET',
+    `/api/admin/reports?from=${currentDay.activeDate}&to=${closed.data.activeDate}`
+  );
+  assert.deepEqual(report.daily.map(({ date }) => date), [currentDay.activeDate, closed.data.activeDate]);
+  const { data: ownerReport } = await app.request('GET', '/api/owner/reports', { token: ownerToken });
+  assert.deepEqual(ownerReport.daily.map(({ date }) => date), [currentDay.activeDate, closed.data.activeDate]);
 });
 
 test('order search treats special characters as text', async () => {

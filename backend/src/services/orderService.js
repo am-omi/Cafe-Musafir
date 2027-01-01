@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { MAX_ITEM_QUANTITY, NOTIFICATION_TYPES, ORDER_ITEM_STATUSES } from '../constants/orders.js';
 import { Counter, Notification, Order, Product, Table } from '../models/index.js';
 import { emitToAdmins, emitToCustomer, emitToOwner } from '../sockets/index.js';
+import { getActiveBusinessDate } from './businessDayService.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
 import { HttpError } from '../utils/HttpError.js';
 import { calculateBill, closeOrder, mergeItems } from './orderBilling.js';
@@ -137,6 +138,7 @@ async function createOrder({ table, items, idempotencyKey }) {
     try {
       const order = await Order.create({
         tokenNumber: await nextTokenNumber(),
+        businessDate: await getActiveBusinessDate(),
         ...(table && { table: table._id, tableName: table.name, tableNumber: table.number }),
         items,
         ...calculateBill(items),

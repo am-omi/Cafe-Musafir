@@ -34,7 +34,8 @@ test('every management endpoint enforces its role', async () => {
     ['GET', '/api/admin/reviews'], ['PATCH', `/api/admin/reviews/${id}/status`],
     ['GET', '/api/admin/products'], ['POST', '/api/products'], ['PATCH', `/api/products/${id}`], ['DELETE', `/api/products/${id}`],
     ['GET', '/api/admin/orders'], ['PATCH', `/api/admin/orders/${id}/items/${id}/cancel`], ['POST', `/api/admin/orders/${id}/payment`],
-    ['POST', `/api/admin/orders/${id}/notify`], ['GET', '/api/admin/dashboard'], ['GET', '/api/admin/reports']
+    ['POST', `/api/admin/orders/${id}/notify`], ['GET', '/api/admin/dashboard'], ['GET', '/api/admin/reports'],
+    ['GET', '/api/admin/business-day'], ['POST', '/api/admin/business-day/close']
   ];
   for (const [method, path] of adminEndpoints) {
     assert.equal((await app.request(method, path)).status, 401, `${method} ${path} without a token`);

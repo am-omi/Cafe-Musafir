@@ -12,4 +12,12 @@ export const formatTime = (value) =>
 export const formatToday = () =>
   new Date().toLocaleDateString(LOCALE, { weekday: 'short', month: 'short', day: 'numeric' });
 
+export const formatBusinessDate = (date) =>
+  new Date(`${date}T12:00:00+06:00`).toLocaleDateString(LOCALE, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'Asia/Dhaka'
+  });
+
 export const capitalize = (text) => text[0].toUpperCase() + text.slice(1);

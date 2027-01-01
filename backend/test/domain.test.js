@@ -4,7 +4,15 @@ import mongoose from 'mongoose';
 import { CustomerReview, OwnerAccount } from '../src/models/index.js';
 import { calculateBill } from '../src/services/orderBilling.js';
 import { projectOwnerOrder } from '../src/services/ownerReportService.js';
+import { nextDateKey } from '../src/utils/dates.js';
 import { parseReviewInput } from '../src/validators/reviewValidator.js';
+
+test('business dates advance across month and leap-day boundaries', () => {
+  assert.equal(nextDateKey('2027-01-31'), '2027-02-01');
+  assert.equal(nextDateKey('2028-02-28'), '2028-02-29');
+  assert.equal(nextDateKey('2028-02-29'), '2028-03-01');
+  assert.throws(() => nextDateKey('2027-02-29'), { status: 400 });
+});
 
 test('accepts and trims optional review text', () => {
   assert.deepEqual(parseReviewInput({

@@ -32,6 +32,7 @@ function hidePrivateFields(_doc, json) {
 
 const orderSchema = new Schema({
   tokenNumber: { type: String, required: true, unique: true, index: true },
+  businessDate: { type: String, index: true },
   table: { type: Schema.Types.ObjectId, ref: 'Table', index: true },
   tableName: { type: String },
   tableNumber: { type: String },

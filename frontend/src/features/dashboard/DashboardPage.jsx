@@ -17,11 +17,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { getAdminDashboard } from '../../api/reports';
+import { closeAdminBusinessDay, getAdminDashboard } from '../../api/reports';
 import ErrorMessage from '../../components/ErrorMessage';
 import { ORDER_STATUSES } from '../../constants/orders';
+import { useAction } from '../../hooks/useAction';
 import { useFetch } from '../../hooks/useFetch';
-import { capitalize, formatMoney, formatTime, formatToday } from '../../utils/format';
+import { capitalize, formatBusinessDate, formatMoney, formatTime, formatToday } from '../../utils/format';
 import { getToken } from '../../utils/session';
 import { createSocket } from '../../utils/socket';
 import OrdersDialog from './OrdersDialog';
@@ -112,6 +113,8 @@ export default function DashboardPage() {
   );
   const [dialog, setDialog] = useState(null);
   const [live, setLive] = useState(false);
+  const [closingDay, setClosingDay] = useState(false);
+  const closeDayAction = useAction();
   const closeDialog = useCallback(() => setDialog(null), []);
 
   useEffect(() => {
@@ -157,6 +160,23 @@ export default function DashboardPage() {
   const averageOrderValue = totalOrders > 0 ? totalSales / totalOrders : 0;
   const maxOwnerSales = Math.max(1, ...ownerSales.map((owner) => Number(owner.sales || 0)));
   const activeKitchenCount = (stats.pending || 0) + (stats.preparing || 0);
+  const activeBusinessDate = data.businessDay?.activeDate;
+
+  const closeBusinessDay = async () => {
+    if (!activeBusinessDate || closingDay) return;
+    const formattedDate = formatBusinessDate(activeBusinessDate);
+    if (!window.confirm(
+      `Close business date ${formattedDate}? New orders will be recorded under the next date.`
+    )) return;
+
+    setClosingDay(true);
+    await closeDayAction.run(
+      () => closeAdminBusinessDay(activeBusinessDate),
+      'Could not close the business day.'
+    );
+    setClosingDay(false);
+    reload();
+  };
 
   return (
     <div className="mx-auto max-w-[1440px] px-5 pb-10 pt-5 font-sans text-cm-ink lg:px-7">
@@ -221,6 +241,28 @@ export default function DashboardPage() {
           </div>
         </div>
       </section>
+
+      <section className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-cm-line bg-white px-5 py-4 shadow-cm-card">
+        <div>
+          <p className="m-0 text-[11px] font-bold uppercase tracking-[0.12em] text-cm-muted">Open business date</p>
+          <strong className="mt-1 block font-display text-xl font-bold text-cm-forest">
+            {activeBusinessDate ? formatBusinessDate(activeBusinessDate) : 'Loading date'}
+          </strong>
+          <p className="m-0 mt-1 text-[12px] text-cm-muted">
+            New orders stay on this date until an admin closes it.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={closeBusinessDay}
+          disabled={closingDay || loading || !activeBusinessDate}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border-0 bg-cm-forest px-4 text-[13px] font-bold text-[#fffdf8] transition hover:bg-cm-forest-mid disabled:cursor-wait disabled:opacity-60"
+        >
+          <Clock size={15} />
+          {closingDay ? 'Closing...' : 'Close business day'}
+        </button>
+      </section>
+      <ErrorMessage>{closeDayAction.error}</ErrorMessage>
 
       <ErrorMessage>{error}</ErrorMessage>
 
