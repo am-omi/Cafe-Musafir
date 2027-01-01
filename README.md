@@ -80,6 +80,7 @@ The API tests use a temporary in-memory MongoDB and never touch the configured d
 
 Set `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL`, `PUBLIC_CLIENT_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optionally `REVIEW_URL`.
 `PUBLIC_CLIENT_URL` is encoded into downloaded table QR codes. Use a URL the scanning phone can reach; `localhost` only works on the computer running the app. In production the API refuses to start without `JWT_SECRET`. Reports group sales by Bangladesh days.
+Each table or service point keeps its QR identifier in the database. Updating the app, menu, or location details does not rotate printed QR codes. Keep `PUBLIC_CLIENT_URL` on the same public domain after printing codes.
 
 ## Customer reviews
 

@@ -37,13 +37,6 @@ export async function deleteTable(id) {
   if (!table) throw new HttpError(404, 'Table not found');
 }
 
-/** Replaces the QR identifier, which invalidates any printed code. */
-export async function regenerateTableQr(id) {
-  const table = await findTable(id);
-  table.qrIdentifier = createQrIdentifier();
-  return table.save();
-}
-
 export async function getTableQr(id) {
   const table = await findTable(id);
   const png = await createQrPng(publicUrl(`/order/${encodeURIComponent(table.qrIdentifier)}`));

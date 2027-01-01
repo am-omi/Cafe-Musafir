@@ -28,6 +28,7 @@ export function projectOwnerOrder(order, ownerId) {
   return {
     id: String(order._id),
     tokenNumber: order.tokenNumber,
+    tableName: order.tableName || order.table?.name || '',
     tableNumber: order.tableNumber,
     status: order.status,
     paymentStatus: order.paymentStatus,

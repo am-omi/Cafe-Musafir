@@ -15,11 +15,11 @@ const NEXT_STATUS = {
   ready: 'Mark served'
 };
 
-export default function OwnerOrderCard({ order, onAdvanceItem, onCancelItem }) {
+export default function OwnerOrderCard({ order, onAdvanceItem }) {
   return (
     <article className="order-card">
       <div className="order-card-head">
-        <div><strong>{order.tokenNumber}</strong><span>Table {order.tableNumber} · {formatDateTime(order.createdAt)}</span></div>
+        <div><strong>{order.tokenNumber}</strong><span>{order.tableName || (order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in')} · {formatDateTime(order.createdAt)}</span></div>
         <StatusBadge status={order.status} />
       </div>
       <div className="owner-item-list">
@@ -34,16 +34,11 @@ export default function OwnerOrderCard({ order, onAdvanceItem, onCancelItem }) {
                   {ITEM_STATUS_LABELS[status] || status}
                 </span>
               </div>
-              {order.paymentStatus === 'unpaid' && status !== 'cancelled' && (
+              {status !== 'cancelled' && (
                 <div className="owner-item-actions">
                   {nextLabel && order.status !== 'cancelled' && (
                     <button type="button" className="owner-item-action" onClick={() => onAdvanceItem(order, item)}>
                       {nextLabel}
-                    </button>
-                  )}
-                  {status !== 'delivered' && (
-                    <button type="button" className="owner-item-cancel" onClick={() => onCancelItem(order, item)}>
-                      Cancel item
                     </button>
                   )}
                 </div>

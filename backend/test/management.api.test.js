@@ -29,7 +29,7 @@ test('every management endpoint enforces its role', async () => {
   const id = '64b000000000000000000000';
   const adminEndpoints = [
     ['GET', '/api/owners'], ['GET', '/api/tables'], ['POST', '/api/tables'], ['PATCH', `/api/tables/${id}`],
-    ['DELETE', `/api/tables/${id}`], ['POST', `/api/tables/${id}/regenerate`], ['GET', `/api/tables/${id}/qr`],
+    ['DELETE', `/api/tables/${id}`], ['GET', `/api/tables/${id}/qr`],
     ['GET', '/api/review'], ['PUT', '/api/review'], ['GET', '/api/review/qr'], ['GET', '/api/review/feedback-qr'],
     ['GET', '/api/admin/reviews'], ['PATCH', `/api/admin/reviews/${id}/status`],
     ['GET', '/api/admin/products'], ['POST', '/api/products'], ['PATCH', `/api/products/${id}`], ['DELETE', `/api/products/${id}`],
@@ -43,8 +43,7 @@ test('every management endpoint enforces its role', async () => {
   for (const path of [
     '/api/owner/dashboard',
     '/api/owner/reports',
-    `/api/owner/orders/${id}/items/${id}/status`,
-    `/api/owner/orders/${id}/items/${id}/cancel`
+    `/api/owner/orders/${id}/items/${id}/status`
   ]) {
     assert.equal((await app.request('GET', path)).status, 401);
     assert.equal((await admin('GET', path)).status, 403);
@@ -61,8 +60,9 @@ test('tables can be managed', async () => {
   assert.equal((await admin('POST', '/api/tables', { name: '', number: '' })).status, 400);
 
   const path = `/api/tables/${created.data._id}`;
-  assert.equal((await admin('PATCH', path, { name: 'Patio', number: '09', active: false })).data.active, false);
-  assert.notEqual((await admin('POST', `${path}/regenerate`)).data.qrIdentifier, created.data.qrIdentifier);
+  const updated = await admin('PATCH', path, { name: 'Patio', number: '09', active: false });
+  assert.equal(updated.data.active, false);
+  assert.equal(updated.data.qrIdentifier, created.data.qrIdentifier);
   const qr = await admin('GET', `${path}/qr`);
   assert.equal(qr.headers.get('content-disposition'), 'attachment; filename="table-09-qr.png"');
   assert.equal(qr.data.subarray(1, 4).toString(), 'PNG');

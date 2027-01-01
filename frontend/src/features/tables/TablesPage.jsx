@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { createTable, deleteTable, getTables, regenerateTableQr, updateTable } from '../../api/tables';
+import { createTable, deleteTable, getTables, updateTable } from '../../api/tables';
 import ErrorMessage from '../../components/ErrorMessage';
 import PageHeading from '../../components/PageHeading';
 import { useAction } from '../../hooks/useAction';
@@ -31,19 +31,18 @@ export default function TablesPage() {
     'Could not update table'
   );
 
-  const regenerateQr = (table) => runAndReload(() => regenerateTableQr(table._id), 'Could not regenerate the QR code');
-
   const removeTable = (table) => {
     if (window.confirm(`Delete ${table.name}?`)) runAndReload(() => deleteTable(table._id), 'Could not delete table');
   };
 
   return (
     <div className="page">
-      <PageHeading eyebrow="Dining area" title="Tables & QR codes" />
+      <PageHeading eyebrow="Dining area" title="Service points & fixed QR codes" />
+      <p className="table-qr-note">Download each location QR once. Menu and app updates keep the same QR link.</p>
       <form className="inline-form" onSubmit={addTable}>
-        <input placeholder="Table name" value={name} onChange={(event) => setName(event.target.value)} required />
-        <input placeholder="Number" value={number} onChange={(event) => setNumber(event.target.value)} required />
-        <button className="primary-button" type="submit">Add table</button>
+        <input placeholder="Location name (Table 1, Standing, Roadside)" value={name} onChange={(event) => setName(event.target.value)} required />
+        <input placeholder="Location ID (T01, S01, R01)" value={number} onChange={(event) => setNumber(event.target.value)} required />
+        <button className="primary-button" type="submit">Add location</button>
       </form>
       <ErrorMessage>{action.error || error}</ErrorMessage>
       <div className="card-grid">
@@ -51,7 +50,6 @@ export default function TablesPage() {
           <TableCard
             key={table._id}
             table={table}
-            onRegenerate={regenerateQr}
             onToggleActive={toggleActive}
             onDelete={removeTable}
           />

@@ -63,6 +63,7 @@ test("owner order projection exposes only that owner's item and revenue fields",
   const projected = projectOwnerOrder({
     _id: 'order-1',
     tokenNumber: 'CM-00001',
+    tableName: 'Standing counter',
     tableNumber: '02',
     status: 'preparing',
     paymentStatus: 'partially_paid',
@@ -79,6 +80,7 @@ test("owner order projection exposes only that owner's item and revenue fields",
 
   assert.deepEqual(projected.items, [{ product: 'product-a', name: 'Milk Tea', quantity: 2, subtotal: 40, status: 'ready' }]);
   assert.equal(projected.sales, 40);
+  assert.equal(projected.tableName, 'Standing counter');
   assert.equal(projected.paid, 20);
   assert.equal(projected.unpaid, 20);
   assert.equal('customerReference' in projected, false);

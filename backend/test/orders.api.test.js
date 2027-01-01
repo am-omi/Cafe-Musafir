@@ -46,6 +46,7 @@ test('placing an order prices items on the server and splits sales by owner', as
   assert.equal(data.totalAmount, 90);
   assert.equal(data.remainingAmount, 90);
   assert.equal(data.paymentStatus, 'unpaid');
+  assert.equal(data.tableName, 'Table 01');
   assert.deepEqual(data.ownerBreakdown.map(({ ownerName, sales, unpaidAmount }) => [ownerName, sales, unpaidAmount]),
     [['Owner One', 40, 40], ['Owner Two', 50, 50]]);
 });
@@ -175,29 +176,24 @@ test('owners update only their own food and publish synchronized status updates'
   }
 });
 
-test('owners and admins can cancel one unpaid food item with correct bill totals', async () => {
+test('only admins can cancel one unpaid food item with correct bill totals', async () => {
   const order = await placeOrder();
   assert.equal((await app.request('PATCH', `/api/owner/orders/${order._id}/items/${app.fixtures.fuska._id}/cancel`, {
     token: ownerToken
   })).status, 404);
-  const ownerCancel = await app.request('PATCH', `/api/owner/orders/${order._id}/items/${app.fixtures.tea._id}/cancel`, {
-    token: ownerToken
-  });
-  assert.equal(ownerCancel.status, 200);
-  assert.equal(ownerCancel.data.sales, 0);
-  assert.deepEqual(ownerCancel.data.items.map(({ name, status }) => [name, status]), [['Tea', 'cancelled']]);
 
   const customerOrder = await app.request('GET', `/api/orders/${order.customerReference}`);
-  assert.equal(customerOrder.data.totalAmount, 50);
-  assert.equal(customerOrder.data.items.find(({ name }) => name === 'Tea').status, 'cancelled');
+  assert.equal(customerOrder.data.totalAmount, 90);
+  assert.equal(customerOrder.data.items.find(({ name }) => name === 'Tea').status, 'pending');
 
   const adminCancel = await admin('PATCH', `/api/admin/orders/${order._id}/items/${app.fixtures.fuska._id}/cancel`);
   assert.equal(adminCancel.status, 200);
-  assert.equal(adminCancel.data.status, 'cancelled');
-  assert.equal(adminCancel.data.totalAmount, 0);
-  assert.equal(adminCancel.data.orderStatus, 'closed');
+  assert.equal(adminCancel.data.status, 'pending');
+  assert.equal(adminCancel.data.totalAmount, 40);
+  assert.equal(adminCancel.data.orderStatus, 'active');
   assert.equal(adminCancel.data.paymentStatus, 'unpaid');
-  assert.deepEqual(adminCancel.data.ownerBreakdown, []);
+  assert.equal(adminCancel.data.ownerBreakdown.length, 1);
+  assert.equal(adminCancel.data.ownerBreakdown[0].sales, 40);
 
 });
 
@@ -222,6 +218,7 @@ test('dashboards and reports agree on totals and exclude cancelled orders', asyn
   const ownerReport = (await app.request('GET', '/api/owner/reports', { token: ownerToken })).data;
   assert.equal(ownerRow.sales, stats.totalOrders * 40);
   assert.equal(ownerDashboard.earnings.sales, ownerRow.sales);
+  assert.ok(ownerDashboard.orders.every(({ tableName }) => tableName === 'Table 01'));
   assert.equal(ownerDashboard.orderCounts.cancelled || 0, 1);
   assert.equal(ownerReport.summary.sales, ownerRow.sales);
   assert.equal(ownerReport.summary.orders, stats.totalOrders);

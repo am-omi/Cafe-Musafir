@@ -39,7 +39,6 @@ router.get('/tables', tableController.listTables);
 router.post('/tables', tableController.createTable);
 router.patch('/tables/:id', tableController.updateTable);
 router.delete('/tables/:id', tableController.deleteTable);
-router.post('/tables/:id/regenerate', tableController.regenerateTableQr);
 router.get('/tables/:id/qr', tableController.downloadTableQr);
 
 export default router;

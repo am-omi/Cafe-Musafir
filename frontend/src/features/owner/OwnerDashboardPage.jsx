@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { cancelOwnerOrderItem, updateOwnerItemStatus } from '../../api/orders';
+import { updateOwnerItemStatus } from '../../api/orders';
 import { getOwnerDashboard } from '../../api/reports';
 import ErrorMessage from '../../components/ErrorMessage';
-import Dialog from '../../components/Dialog';
 import MetricCard from '../../components/MetricCard';
 import PageHeading from '../../components/PageHeading';
 import { useFetch } from '../../hooks/useFetch';
@@ -32,7 +31,7 @@ const ORDER_FILTERS = [
 export default function OwnerDashboardPage() {
   const { data, error, loading, reload } = useFetch(getOwnerDashboard, 'Could not load your owner dashboard.');
   const action = useAction();
-  const [openFilter, setOpenFilter] = useState('');
+  const [activeFilter, setActiveFilter] = useState('all');
 
   useEffect(() => {
     const socket = createSocket({ auth: { token: getToken() } });
@@ -53,15 +52,6 @@ export default function OwnerDashboardPage() {
     if (succeeded) reload();
   };
 
-  const cancelItem = async (order, item) => {
-    if (!window.confirm(`Cancel all pending ${item.name} items from order ${order.tokenNumber}?`)) return;
-    const succeeded = await action.run(
-      () => cancelOwnerOrderItem(order.id, item.product),
-      'Could not cancel this food item.'
-    );
-    if (succeeded) reload();
-  };
-
   if (!data) {
     return (
       <div className="page">
@@ -74,8 +64,8 @@ export default function OwnerDashboardPage() {
   const itemsToServe = orders.reduce((total, order) => total + order.items.filter(
     (item) => !['delivered', 'cancelled'].includes(item.status || 'pending')
   ).length, 0);
-  const selectedFilter = ORDER_FILTERS.find(({ key }) => key === openFilter);
-  const filteredOrders = selectedFilter ? orders.filter(selectedFilter.matches) : [];
+  const selectedFilter = ORDER_FILTERS.find(({ key }) => key === activeFilter) || ORDER_FILTERS[2];
+  const filteredOrders = orders.filter(selectedFilter.matches);
 
   return (
     <div className="page">
@@ -98,35 +88,30 @@ export default function OwnerDashboardPage() {
       <section className="panel owner-orders-panel">
         <div className="owner-orders-heading">
           <h2>Order activity</h2>
-          <p>Open a view to review your items and update their status.</p>
+          <p>Review your orders and update each food item status below.</p>
         </div>
         <div className="owner-order-filter-buttons">
           {ORDER_FILTERS.map((filter) => (
             <button
               type="button"
-              className="owner-order-filter-button"
+              className={`owner-order-filter-button${activeFilter === filter.key ? ' is-active' : ''}`}
               key={filter.key}
-              onClick={() => setOpenFilter(filter.key)}
-              aria-haspopup="dialog"
+              onClick={() => setActiveFilter(filter.key)}
+              aria-pressed={activeFilter === filter.key}
             >
               <span>{filter.label}</span>
               <strong>{orders.filter(filter.matches).length}</strong>
             </button>
           ))}
         </div>
+        {filteredOrders.length ? (
+          <div className="owner-order-list">
+            {filteredOrders.map((order) => (
+              <OwnerOrderCard key={order.id} order={order} onAdvanceItem={advanceItem} />
+            ))}
+          </div>
+        ) : <p className="empty-state">No {selectedFilter.label.toLowerCase()} orders for your items.</p>}
       </section>
-      {selectedFilter && (
-        <Dialog eyebrow="Owner orders" title={`${selectedFilter.label} orders`} onClose={() => setOpenFilter('')}>
-          <ErrorMessage>{action.error}</ErrorMessage>
-          {filteredOrders.length ? (
-            <div className="owner-order-list">
-              {filteredOrders.map((order) => (
-                <OwnerOrderCard key={order.id} order={order} onAdvanceItem={advanceItem} onCancelItem={cancelItem} />
-              ))}
-            </div>
-          ) : <p className="empty-state">No {selectedFilter.label.toLowerCase()} orders for your items.</p>}
-        </Dialog>
-      )}
     </div>
   );
 }

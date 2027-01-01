@@ -142,7 +142,7 @@ export default function OrderCard({
             </button>
             <span className="inline-flex items-center gap-1 rounded-full border border-cm-line bg-cm-canvas px-2 py-0.5 text-[11px] font-semibold text-cm-ink-soft">
               <Table2 size={11} />
-              {order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in'}
+              {order.tableName || (order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in')}
             </span>
           </div>
 

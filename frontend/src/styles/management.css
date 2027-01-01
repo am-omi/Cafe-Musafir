@@ -138,8 +138,7 @@
   color: #9b2e26;
 }
 
-.cancel-item-button,
-.owner-item-cancel {
+.cancel-item-button {
   flex: 0 0 auto;
   min-height: 32px;
   border: 1px solid #edc7c2;
@@ -153,8 +152,7 @@
   cursor: pointer;
 }
 
-.cancel-item-button:hover,
-.owner-item-cancel:hover {
+.cancel-item-button:hover {
   background: #fde9e6;
 }
 
@@ -235,6 +233,12 @@
   display: flex;
   gap: 8px;
   margin-bottom: 14px;
+}
+
+.table-qr-note {
+  margin: -10px 0 16px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .inline-form input {

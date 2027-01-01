@@ -18,10 +18,6 @@ export async function deleteTable(req, res) {
   res.status(204).end();
 }
 
-export async function regenerateTableQr(req, res) {
-  res.json(await tableService.regenerateTableQr(req.params.id));
-}
-
 export async function downloadTableQr(req, res) {
   const { png, filename } = await tableService.getTableQr(req.params.id);
   sendPng(res, png, filename);

@@ -66,8 +66,5 @@ export const notifyCustomer = (id, message) =>
 export const updateOwnerItemStatus = (orderId, productId, status) =>
   client.patch(`/owner/orders/${orderId}/items/${productId}/status`, { status }).then(({ data }) => data);
 
-export const cancelOwnerOrderItem = (orderId, productId) =>
-  client.patch(`/owner/orders/${orderId}/items/${productId}/cancel`).then(({ data }) => data);
-
 export const cancelAdminOrderItem = (orderId, productId) =>
   client.patch(`/admin/orders/${orderId}/items/${productId}/cancel`).then(({ data }) => data);

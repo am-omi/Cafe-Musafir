@@ -119,6 +119,7 @@ async function addToRunningOrder(sessionToken, { table, items, idempotencyKey })
     // Update table if provided (for table-based ordering)
     if (table) {
       current.table = table._id;
+      current.tableName = table.name;
       current.tableNumber = table.number;
     }
     current.status = getAggregateOrderStatus(mergedItems);
@@ -136,7 +137,7 @@ async function createOrder({ table, items, idempotencyKey }) {
     try {
       const order = await Order.create({
         tokenNumber: await nextTokenNumber(),
-        ...(table && { table: table._id, tableNumber: table.number }),
+        ...(table && { table: table._id, tableName: table.name, tableNumber: table.number }),
         items,
         ...calculateBill(items),
         customerReference: crypto.randomBytes(24).toString('hex'),

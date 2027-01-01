@@ -23,12 +23,3 @@ export async function updateItemStatus(req, res) {
   );
   res.json(ownerReportService.projectOwnerOrder(order, req.ownerId));
 }
-
-export async function cancelItem(req, res) {
-  const order = await orderService.cancelOrderItem(
-    req.params.orderId,
-    req.params.productId,
-    req.ownerId
-  );
-  res.json(ownerReportService.projectOwnerOrder(order, req.ownerId));
-}
