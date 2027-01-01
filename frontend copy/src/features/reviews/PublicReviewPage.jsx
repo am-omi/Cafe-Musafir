@@ -21,7 +21,7 @@ export default function PublicReviewPage() {
         <section className="public-review-intro">
           <p className="eyebrow">Customer feedback</p>
           <h1>How was your visit?</h1>
-          <p>Your feedback helps Café Musafir serve you better.</p>
+          <p>Your feedback helps Cafe Musafir serve you better.</p>
         </section>
         <section className="panel public-review-form-panel">
           {submitted ? (

@@ -17,7 +17,7 @@ const ownerByCode = new Map(ownerDocs.map(owner => [owner.code, owner]));
 
 if (await Admin.countDocuments() === 0) {
   await Admin.create({
-    name: 'Café Musafir Owner',
+    name: 'Cafe Musafir Owner',
     email: process.env.ADMIN_EMAIL || 'admin@cafemusafir.com',
     passwordHash: await bcrypt.hash(process.env.ADMIN_PASSWORD || 'ChangeMe123!', 12)
   });
@@ -62,5 +62,5 @@ await ReviewSettings.findOneAndUpdate(
   { upsert: true }
 );
 
-console.log('Café Musafir seed completed.');
+console.log('Cafe Musafir seed completed.');
 await disconnectDatabase();

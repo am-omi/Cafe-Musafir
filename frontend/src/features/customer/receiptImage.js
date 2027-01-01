@@ -135,7 +135,7 @@ export async function downloadOrderReceiptPng(order) {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#153e2d';
   ctx.font = `700 22px ${fontDisplay}`;
-  ctx.fillText('Café Musafir', width / 2, y);
+  ctx.fillText('Cafe Musafir', width / 2, y);
   y += 18;
 
   ctx.fillStyle = '#767166';
@@ -271,7 +271,7 @@ export async function downloadOrderReceiptPng(order) {
   ctx.fillText('Show this receipt or Order ID to staff when paying.', width / 2, y + 21);
   ctx.fillStyle = '#767166';
   ctx.font = `500 11px ${fontSans}`;
-  ctx.fillText('Thank you for visiting Café Musafir!', width / 2, y + 38);
+  ctx.fillText('Thank you for visiting Cafe Musafir!', width / 2, y + 38);
 
   ctx.restore();
 

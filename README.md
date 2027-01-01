@@ -1,4 +1,4 @@
-# Café Musafir
+# Cafe Musafir
 
 Production-oriented QR restaurant ordering and three-owner management system.
 

@@ -52,7 +52,7 @@ export default function PublicReviewPage() {
             How was your visit?
           </h1>
           <p className="m-0 max-w-[440px] text-[13.5px] leading-normal text-cm-canvas/80">
-            Your thoughts help Café Musafir keep every cup and plate worth coming back for.
+            Your thoughts help Cafe Musafir keep every cup and plate worth coming back for.
           </p>
 
           {averageRating && (

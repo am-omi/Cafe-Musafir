@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getErrorMessage } from '../../api/client';
 import { clearSession, getCurrentOrder, placeOrder } from '../../api/orders';
@@ -23,6 +23,8 @@ export default function CustomerOrderPage() {
   const [notification, setNotification] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const orderInfoRef = useRef(null);
+  const scrollToOrderInfoRef = useRef(false);
 
   const loadMenu = useCallback(() => {
     setLoading(true);
@@ -44,6 +46,12 @@ export default function CustomerOrderPage() {
   useEffect(() => {
     loadMenu();
   }, [loadMenu]);
+
+  useEffect(() => {
+    if (!order || !scrollToOrderInfoRef.current) return;
+    scrollToOrderInfoRef.current = false;
+    orderInfoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [order]);
 
   // Listen to socket events when we have an order
   const customerReference = order?.customerReference;
@@ -103,6 +111,7 @@ export default function CustomerOrderPage() {
         },
         createIdempotencyKey()
       );
+      scrollToOrderInfoRef.current = true;
       setOrder(result);
       setCart({});
       setShowPreview(false);
@@ -147,11 +156,13 @@ export default function CustomerOrderPage() {
     <>
       {/* Running bill shown when there's an active or recently closed order */}
       {order && (
-        <RunningBill
-          order={order}
-          notification={notification}
-          onStartNewOrder={isClosed ? startNewOrder : undefined}
-        />
+        <div ref={orderInfoRef} className="scroll-mt-3">
+          <RunningBill
+            order={order}
+            notification={notification}
+            onStartNewOrder={isClosed ? startNewOrder : undefined}
+          />
+        </div>
       )}
 
       {/* Menu shown when no order yet, or order is still open for additions */}

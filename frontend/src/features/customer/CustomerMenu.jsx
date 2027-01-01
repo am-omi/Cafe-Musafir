@@ -29,8 +29,7 @@ export default function CustomerMenu({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const chipRefs = useRef(new Map());
-  const isManualScrollRef = useRef(false);
-  const manualScrollTimerRef = useRef(null);
+  const menuResultsRef = useRef(null);
 
   const categories = useMemo(() => {
     const counts = new Map();
@@ -59,8 +58,9 @@ export default function CustomerMenu({
   }, [products, cart]);
 
   const filteredProducts = useMemo(() => {
-    if (!normalizedQuery) return products;
     return products.filter((product) => {
+      if (selectedCategory !== 'all' && product.category !== selectedCategory) return false;
+      if (!normalizedQuery) return true;
       const name = product.name?.toLowerCase() || '';
       const category = product.category?.toLowerCase() || '';
       const description = product.description?.toLowerCase() || '';
@@ -70,7 +70,7 @@ export default function CustomerMenu({
         || description.includes(normalizedQuery)
       );
     });
-  }, [products, normalizedQuery]);
+  }, [products, normalizedQuery, selectedCategory]);
 
   const visibleSections = useMemo(() => (
     categories
@@ -81,7 +81,7 @@ export default function CustomerMenu({
       .filter((section) => section.items.length > 0)
   ), [categories, filteredProducts]);
 
-  // Keep active category chip scrolled into view on mobile
+  // Keep active category chip visible on mobile.
   useEffect(() => {
     const chipEl = chipRefs.current.get(selectedCategory);
     if (chipEl) {
@@ -89,54 +89,14 @@ export default function CustomerMenu({
     }
   }, [selectedCategory]);
 
-  // Scroll-spy for visible sections when not searching
-  useEffect(() => {
-    if (normalizedQuery || visibleSections.length === 0) return undefined;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (isManualScrollRef.current) return;
-        const intersecting = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (intersecting.length > 0) {
-          const slug = intersecting[0].target.id;
-          const match = visibleSections.find((s) => s.slug === slug);
-          if (match) setSelectedCategory(match.name);
-        }
-      },
-      { rootMargin: '-28% 0px -60% 0px', threshold: 0 }
-    );
-
-    visibleSections.forEach(({ slug }) => {
-      const el = document.getElementById(slug);
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, [visibleSections, normalizedQuery]);
-
-  useEffect(() => () => {
-    if (manualScrollTimerRef.current) clearTimeout(manualScrollTimerRef.current);
-  }, []);
-
-  const handleSelectCategory = (categoryName, slug) => {
+  const handleSelectCategory = (categoryName) => {
     setSelectedCategory(categoryName);
 
     if (categoryName === 'all') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-
-    const section = document.getElementById(slug);
-    if (section) {
-      isManualScrollRef.current = true;
-      if (manualScrollTimerRef.current) clearTimeout(manualScrollTimerRef.current);
-      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      manualScrollTimerRef.current = setTimeout(() => {
-        isManualScrollRef.current = false;
-      }, 750);
-    }
+    menuResultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const resetFilters = () => {
@@ -293,7 +253,7 @@ export default function CustomerMenu({
               </span>
             </button>
 
-            {categories.map(({ name, count, slug, meta }) => {
+            {categories.map(({ name, count, meta }) => {
               const { Icon } = meta;
               const isActive = selectedCategory === name;
               const inTrayCount = cartCountByCategory.get(name) || 0;
@@ -307,7 +267,7 @@ export default function CustomerMenu({
                     if (el) chipRefs.current.set(name, el);
                     else chipRefs.current.delete(name);
                   }}
-                  onClick={() => handleSelectCategory(name, slug)}
+                  onClick={() => handleSelectCategory(name)}
                   className={`inline-flex min-h-9 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 text-[13px] font-semibold transition active:scale-95 ${
                     isActive
                       ? 'border-cm-forest bg-cm-forest text-[#fffdf8] shadow-[0_4px_12px_rgba(21,62,45,0.22)] hover:border-cm-forest-mid hover:bg-cm-forest-mid'
@@ -338,7 +298,7 @@ export default function CustomerMenu({
         </div>
       </nav>
 
-      <div className="mx-auto max-w-[1180px] px-4 pb-6 pt-2 sm:px-6">
+      <div ref={menuResultsRef} className="mx-auto max-w-[1180px] scroll-mt-[118px] px-4 pb-6 pt-2 sm:scroll-mt-[86px] sm:px-6">
         {visibleSections.length === 0 ? (
           <div className="mx-auto mb-6 mt-10 flex max-w-[440px] flex-col items-center gap-2.5 rounded-[20px] border border-dashed border-cm-line-strong bg-white px-6 py-8 text-center">
             <div className="grid h-[52px] w-[52px] place-items-center rounded-2xl bg-cm-surface-warm text-cm-muted">
@@ -407,7 +367,7 @@ export default function CustomerMenu({
 
       <footer className="mx-auto mt-2 flex max-w-[1180px] flex-wrap items-center justify-between gap-2.5 border-t border-cm-line px-4 pb-2 pt-[18px] text-[12.5px] text-cm-muted sm:px-6">
         <div>
-          <strong className="font-display text-sm font-bold text-cm-forest">Café Musafir</strong> · Freshly prepared with care
+          <strong className="font-display text-sm font-bold text-cm-forest">Cafe Musafir</strong> · Freshly prepared with care
         </div>
         <Link
           to="/review"

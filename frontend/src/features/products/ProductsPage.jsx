@@ -208,7 +208,7 @@ export default function ProductsPage() {
             Menu management
           </h1>
           <p className="m-0 mt-1 text-[13.5px] text-cm-muted">
-            Manage items, prices, availability, and owner assignments across your café menu.
+            Manage items, prices, availability, and owner assignments across your cafe menu.
           </p>
         </div>
 
@@ -412,7 +412,7 @@ export default function ProductsPage() {
                 <p className="m-0 max-w-[320px] text-[13px] text-cm-muted">
                   {hasFilters
                     ? 'Try clearing your search or adjusting the category, owner, or status filters.'
-                    : 'Use the form on the left to add your first Café Musafir menu item.'}
+                    : 'Use the form on the left to add your first Cafe Musafir menu item.'}
                 </p>
                 {hasFilters && (
                   <button

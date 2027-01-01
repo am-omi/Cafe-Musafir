@@ -1,4 +1,4 @@
-/** Plays a soft two-tone café bell chime using the Web Audio API. */
+/** Plays a soft two-tone cafe bell chime using the Web Audio API. */
 export function playNewOrderChime() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;

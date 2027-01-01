@@ -17,7 +17,7 @@ export default function Brand({ compact = false, subtitle = 'Table ordering', va
               compact ? 'text-[17px]' : 'text-[17.5px] sm:text-[19px]'
             }`}
           >
-            Café Musafir
+            Cafe Musafir
           </strong>
           {!compact && subtitle && (
             <small className="mt-0.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-cm-muted">
@@ -33,7 +33,7 @@ export default function Brand({ compact = false, subtitle = 'Table ordering', va
     <div className={`brand ${compact ? 'brand--compact' : ''}`}>
       <span className="brand-mark"><UtensilsCrossed size={compact ? 19 : 24} /></span>
       <div>
-        <strong>Café Musafir</strong>
+        <strong>Cafe Musafir</strong>
         {!compact && subtitle && <small>{subtitle}</small>}
       </div>
     </div>
