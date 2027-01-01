@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import mongoose from 'mongoose';
 import { CustomerReview, OwnerAccount } from '../src/models/index.js';
+import { calculateBill } from '../src/services/orderBilling.js';
 import { projectOwnerOrder } from '../src/services/ownerReportService.js';
 import { parseReviewInput } from '../src/validators/reviewValidator.js';
 
@@ -70,16 +71,30 @@ test("owner order projection exposes only that owner's item and revenue fields",
     totalAmount: 100,
     paidAmount: 50,
     items: [
-      { owner: 'owner-a', name: 'Milk Tea', quantity: 2, subtotal: 40 },
-      { owner: 'owner-b', name: 'Fuska', quantity: 1, subtotal: 60 }
+      { product: 'product-a', owner: 'owner-a', name: 'Milk Tea', quantity: 2, subtotal: 40, status: 'ready' },
+      { product: 'product-b', owner: 'owner-b', name: 'Fuska', quantity: 1, subtotal: 60, status: 'pending' }
     ],
     ownerBreakdown: [{ owner: 'owner-a', sales: 40, paidAmount: 20, unpaidAmount: 20 }]
   }, 'owner-a');
 
-  assert.deepEqual(projected.items, [{ name: 'Milk Tea', quantity: 2, subtotal: 40 }]);
+  assert.deepEqual(projected.items, [{ product: 'product-a', name: 'Milk Tea', quantity: 2, subtotal: 40, status: 'ready' }]);
   assert.equal(projected.sales, 40);
   assert.equal(projected.paid, 20);
   assert.equal(projected.unpaid, 20);
   assert.equal('customerReference' in projected, false);
   assert.equal('totalAmount' in projected, false);
+});
+
+test('cancelled food is excluded from the bill and owner sales', () => {
+  const bill = calculateBill([
+    { owner: 'owner-a', ownerName: 'Owner A', subtotal: 40, status: 'cancelled' },
+    { owner: 'owner-b', ownerName: 'Owner B', subtotal: 50, status: 'pending' }
+  ]);
+  assert.equal(bill.totalAmount, 50);
+  assert.deepEqual(bill.ownerBreakdown.map(({ ownerName, sales }) => [ownerName, sales]), [['Owner B', 50]]);
+
+  const emptyBill = calculateBill([{ owner: 'owner-a', ownerName: 'Owner A', subtotal: 40, status: 'cancelled' }]);
+  assert.equal(emptyBill.totalAmount, 0);
+  assert.equal(emptyBill.paymentStatus, 'unpaid');
+  assert.deepEqual(emptyBill.ownerBreakdown, []);
 });

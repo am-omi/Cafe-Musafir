@@ -54,9 +54,6 @@ export const getOrderTokenUrl = (customerReference) =>
 export const getOrders = (params) =>
   client.get('/admin/orders', { params }).then(({ data }) => data);
 
-export const updateOrderStatus = (id, status, reason) =>
-  client.patch(`/admin/orders/${id}/status`, { status, reason }).then(({ data }) => data);
-
 export const recordPayment = (id, amount, method = 'cash') =>
   client.post(`/admin/orders/${id}/payment`, { amount, method }).then(({ data }) => data);
 
@@ -65,3 +62,12 @@ export const markOrderPaid = (id, expectedAmount) =>
 
 export const notifyCustomer = (id, message) =>
   client.post(`/admin/orders/${id}/notify`, { message }).then(({ data }) => data);
+
+export const updateOwnerItemStatus = (orderId, productId, status) =>
+  client.patch(`/owner/orders/${orderId}/items/${productId}/status`, { status }).then(({ data }) => data);
+
+export const cancelOwnerOrderItem = (orderId, productId) =>
+  client.patch(`/owner/orders/${orderId}/items/${productId}/cancel`).then(({ data }) => data);
+
+export const cancelAdminOrderItem = (orderId, productId) =>
+  client.patch(`/admin/orders/${orderId}/items/${productId}/cancel`).then(({ data }) => data);

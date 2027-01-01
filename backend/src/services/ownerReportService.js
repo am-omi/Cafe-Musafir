@@ -11,9 +11,17 @@ export function projectOwnerOrder(order, ownerId) {
   const ownerKey = String(ownerId);
   const items = order.items
     .filter((item) => String(item.owner) === ownerKey)
-    .map(({ name, quantity, subtotal }) => ({ name, quantity, subtotal }));
+    .map(({ product, name, quantity, subtotal, status }) => ({
+      product: String(product),
+      name,
+      quantity,
+      subtotal,
+      status: status || 'pending'
+    }));
   const breakdown = order.ownerBreakdown?.find((item) => String(item.owner) === ownerKey);
-  const sales = breakdown?.sales ?? items.reduce((sum, item) => sum + item.subtotal, 0);
+  const sales = breakdown?.sales ?? items
+    .filter((item) => item.status !== 'cancelled')
+    .reduce((sum, item) => sum + item.subtotal, 0);
   const paid = breakdown?.paidAmount
     ?? (order.totalAmount ? roundMoney(sales * (order.paidAmount / order.totalAmount)) : 0);
 
@@ -72,8 +80,9 @@ export async function getOwnerDashboard(ownerId) {
       } }
     ]),
     Order.aggregate([
+      { $unwind: '$items' },
       { $match: { 'items.owner': owner._id } },
-      { $group: { _id: '$status', count: { $sum: 1 } } }
+      { $group: { _id: { $ifNull: ['$items.status', 'pending'] }, count: { $sum: 1 } } }
     ]),
     Order.find({ 'items.owner': owner._id }).sort({ createdAt: -1 }).limit(RECENT_ORDER_LIMIT).lean()
   ]);

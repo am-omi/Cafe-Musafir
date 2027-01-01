@@ -29,8 +29,8 @@ export async function listOrders(req, res) {
   res.json(await orderService.listOrders(req.query));
 }
 
-export async function updateOrderStatus(req, res) {
-  res.json(await orderService.updateOrderStatus(req.params.id, req.body));
+export async function cancelItem(req, res) {
+  res.json(await orderService.cancelOrderItem(req.params.id, req.params.productId));
 }
 
 export async function recordPayment(req, res) {

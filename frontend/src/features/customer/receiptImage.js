@@ -83,7 +83,7 @@ export async function downloadOrderReceiptPng(order) {
   const mctx = measureCanvas.getContext('2d');
   mctx.font = `600 14px ${fontSans}`;
 
-  const itemLayouts = (order.items || []).map((item) => {
+  const itemLayouts = (order.items || []).filter((item) => item.status !== 'cancelled').map((item) => {
     const lines = wrapText(mctx, item.name, innerW - 108);
     return { item, lines, rowHeight: Math.max(38, 22 + lines.length * 18) };
   });

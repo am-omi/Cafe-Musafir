@@ -14,10 +14,10 @@ import {
 } from 'lucide-react';
 import {
   getOrders,
+  cancelAdminOrderItem,
   markOrderPaid,
   notifyCustomer,
   recordPayment,
-  updateOrderStatus,
 } from '../../api/orders';
 import { getTables } from '../../api/tables';
 import ErrorMessage from '../../components/ErrorMessage';
@@ -130,8 +130,8 @@ export default function OrdersPage() {
     }
     return {
       total: orderList.length,
-      inKitchen: counts.pending + counts.preparing,
-      ready: counts.ready,
+      pending: counts.pending + counts.preparing + counts.ready,
+      served: counts.delivered,
       totalDue,
       counts,
     };
@@ -151,20 +151,7 @@ export default function OrdersPage() {
     setFilters({ search: '', status: '', table: '', view: 'active' });
   };
 
-  const handleStatusChange = async (order, nextStatus) => {
-    if (nextStatus === order.status) return;
-    if (nextStatus === 'cancelled') {
-      setModal({ type: 'cancel', order, nextStatus });
-      return;
-    }
-    const ok = await action.run(
-      () => updateOrderStatus(order._id, nextStatus),
-      'Could not update the order status.'
-    );
-    if (ok) showToast(`${order.tokenNumber} → ${capitalize(nextStatus)}`);
-  };
-
-  const handleModalConfirm = async ({ amount, method, message, reason, nextStatus }) => {
+  const handleModalConfirm = async ({ amount, method, message }) => {
     const { type, order } = modal;
     if (type === 'markPaid') {
       const ok = await action.run(
@@ -190,12 +177,12 @@ export default function OrdersPage() {
       if (ok) showToast(`Alert sent to ${order.tokenNumber}`);
       return ok;
     }
-    if (type === 'cancel') {
+    if (type === 'cancelItem') {
       const ok = await action.run(
-        () => updateOrderStatus(order._id, nextStatus, reason),
-        'Could not cancel the order.'
+        () => cancelAdminOrderItem(order._id, modal.item.product),
+        'Could not cancel the order item.'
       );
-      if (ok) showToast(`${order.tokenNumber} cancelled`);
+      if (ok) showToast(`${modal.item.name} cancelled from ${order.tokenNumber}`);
       return ok;
     }
     return false;
@@ -312,36 +299,36 @@ export default function OrdersPage() {
 
         <button
           type="button"
-          onClick={() => applyFilters({ status: filters.status === 'preparing' ? '' : 'preparing' })}
+          onClick={() => applyFilters({ status: filters.status === 'pending' ? '' : 'pending' })}
           className={`flex items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
-            filters.status === 'preparing' ? 'border-[#f59e0b] ring-1 ring-[#f59e0b]/25' : 'border-cm-line'
+            filters.status === 'pending' ? 'border-[#f59e0b] ring-1 ring-[#f59e0b]/25' : 'border-cm-line'
           }`}
         >
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fef3d4] text-[#9a3412]">
             <Flame size={18} />
           </span>
           <div>
-            <p className="m-0 text-[12px] font-semibold text-cm-muted">In kitchen</p>
+            <p className="m-0 text-[12px] font-semibold text-cm-muted">Pending items</p>
             <strong className="text-[22px] font-extrabold leading-tight tabular-nums text-cm-ink">
-              {stats.inKitchen}
+              {stats.pending}
             </strong>
           </div>
         </button>
 
         <button
           type="button"
-          onClick={() => applyFilters({ status: filters.status === 'ready' ? '' : 'ready' })}
+          onClick={() => applyFilters({ status: filters.status === 'delivered' ? '' : 'delivered' })}
           className={`flex items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
-            filters.status === 'ready' ? 'border-[#1f8a4c] ring-1 ring-[#1f8a4c]/25' : 'border-cm-line'
+            filters.status === 'delivered' ? 'border-[#1f8a4c] ring-1 ring-[#1f8a4c]/25' : 'border-cm-line'
           }`}
         >
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#ddf2e5] text-[#186237]">
             <CheckCircle2 size={18} />
           </span>
           <div>
-            <p className="m-0 text-[12px] font-semibold text-cm-muted">Ready to serve</p>
+            <p className="m-0 text-[12px] font-semibold text-cm-muted">Served orders</p>
             <strong className="text-[22px] font-extrabold leading-tight tabular-nums text-cm-ink">
-              {stats.ready}
+              {stats.served}
             </strong>
           </div>
         </button>
@@ -567,7 +554,7 @@ export default function OrdersPage() {
               onPayment={(item) => setModal({ type: 'payment', order: item })}
               onMarkPaid={(item) => setModal({ type: 'markPaid', order: item })}
               onNotify={(item) => setModal({ type: 'notify', order: item })}
-              onStatusChange={handleStatusChange}
+              onCancelItem={(itemOrder, item) => setModal({ type: 'cancelItem', order: itemOrder, item })}
             />
           ))}
         </div>

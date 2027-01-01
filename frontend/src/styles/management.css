@@ -91,6 +91,73 @@
   font-size: 12px;
 }
 
+.order-items .order-item-row {
+  align-items: center;
+  gap: 8px;
+}
+
+.order-item-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-fulfillment {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.item-fulfillment-pending {
+  background: #f1eee8;
+  color: #71695d;
+}
+
+.item-fulfillment-preparing {
+  background: #fff1d8;
+  color: #85550c;
+}
+
+.item-fulfillment-ready {
+  background: #e9f0ff;
+  color: #385995;
+}
+
+.item-fulfillment-delivered {
+  background: #dff2e6;
+  color: #17623a;
+}
+
+.item-fulfillment-cancelled {
+  background: #fde9e6;
+  color: #9b2e26;
+}
+
+.cancel-item-button,
+.owner-item-cancel {
+  flex: 0 0 auto;
+  min-height: 32px;
+  border: 1px solid #edc7c2;
+  border-radius: 7px;
+  padding: 0 8px;
+  background: #fff6f4;
+  color: #9b2e26;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.cancel-item-button:hover,
+.owner-item-cancel:hover {
+  background: #fde9e6;
+}
+
 .order-card-foot > strong {
   color: var(--green);
   font-size: 18px;

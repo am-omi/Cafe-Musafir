@@ -1,9 +1,8 @@
 import { Admin, Payment } from '../models/index.js';
-import { emitToAdmins } from '../sockets/index.js';
 import { HttpError } from '../utils/HttpError.js';
 import { roundMoney } from '../utils/money.js';
 import { calculateBill, closeOrder } from './orderBilling.js';
-import { emitOrderToCustomer, updateOrder } from './orderService.js';
+import { emitOrderChanges, updateOrder } from './orderService.js';
 
 async function findConfirmingAdmin(adminId) {
   const admin = await Admin.findById(adminId).select('name');
@@ -42,8 +41,7 @@ async function savePayment(orderId, { getAmount, method, adminId }) {
     await Payment.create({ order: order._id, amount, method: order.paymentMethod, recordedBy: admin.name });
   }
   await order.populate('paymentConfirmedBy', 'name');
-  emitToAdmins('orders:update', order);
-  emitOrderToCustomer(order);
+  emitOrderChanges(order);
   return order;
 }
 

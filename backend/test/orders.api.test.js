@@ -110,7 +110,7 @@ test('admins can filter orders', async () => {
   assert.equal((await admin('GET', '/api/admin/orders?owner=nope')).status, 400);
 });
 
-test('status changes and notifications reach admin and customer sockets', async () => {
+test('admins can notify customers over sockets without changing fulfillment status', async () => {
   const adminSocket = io(app.baseUrl, { auth: { token: adminToken }, transports: ['websocket'] });
   const customerSocket = io(app.baseUrl, { transports: ['websocket'] });
   try {
@@ -122,17 +122,12 @@ test('status changes and notifications reach admin and customer sockets', async 
     customerSocket.emit('customer:join', order.customerReference);
     await new Promise((resolve) => setTimeout(resolve, 200));
 
-    const updates = Promise.all([nextEvent(adminSocket, 'orders:update'), nextEvent(customerSocket, 'order:update')]);
-    const changed = await admin('PATCH', `/api/admin/orders/${order._id}/status`, { status: 'cancelled' });
-    assert.equal(changed.data.cancellationReason, 'Cancelled by admin');
-    assert.deepEqual((await updates).map(({ status }) => status), ['cancelled', 'cancelled']);
-
     const message = nextEvent(customerSocket, 'customer:notification');
     const sent = await admin('POST', `/api/admin/orders/${order._id}/notify`, { type: 'unknown', message: ' Hello ' });
     assert.equal(sent.status, 201);
     assert.equal(sent.data.type, 'custom');
     assert.equal((await message).message, 'Hello');
-    assert.equal((await admin('PATCH', `/api/admin/orders/${order._id}/status`, { status: 'eaten' })).status, 400);
+    assert.equal((await admin('PATCH', `/api/admin/orders/${order._id}/status`, { status: 'delivered' })).status, 404);
     assert.equal((await admin('POST', `/api/admin/orders/${order._id}/notify`, { message: '' })).status, 400);
   } finally {
     adminSocket.disconnect();
@@ -140,12 +135,78 @@ test('status changes and notifications reach admin and customer sockets', async 
   }
 });
 
+test('owners update only their own food and publish synchronized status updates', async () => {
+  const adminSocket = io(app.baseUrl, { auth: { token: adminToken }, transports: ['websocket'] });
+  const ownerSocket = io(app.baseUrl, { auth: { token: ownerToken }, transports: ['websocket'] });
+  const customerSocket = io(app.baseUrl, { transports: ['websocket'] });
+  try {
+    await Promise.all([
+      nextEvent(adminSocket, 'connect'),
+      nextEvent(ownerSocket, 'connect'),
+      nextEvent(customerSocket, 'connect')
+    ]);
+    const order = await placeOrder();
+    customerSocket.emit('customer:join', order.customerReference);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    const adminUpdate = nextEvent(adminSocket, 'orders:update');
+    const customerUpdate = nextEvent(customerSocket, 'order:update');
+    const ownerUpdate = nextEvent(ownerSocket, 'owner:orders:update');
+    const served = await app.request('PATCH', `/api/owner/orders/${order._id}/items/${app.fixtures.tea._id}/status`, {
+      body: { status: 'delivered' }, token: ownerToken
+    });
+    assert.equal(served.status, 200);
+    assert.equal(served.data.status, 'pending');
+    assert.deepEqual(served.data.items.map(({ name, status }) => [name, status]), [['Tea', 'delivered']]);
+    assert.equal((await adminUpdate).items.find(({ name }) => name === 'Tea').status, 'delivered');
+    assert.equal((await customerUpdate).items.find(({ name }) => name === 'Tea').status, 'delivered');
+    await ownerUpdate;
+
+    assert.equal((await app.request('PATCH', `/api/owner/orders/${order._id}/items/${app.fixtures.fuska._id}/status`, {
+      body: { status: 'delivered' }, token: ownerToken
+    })).status, 404);
+    assert.equal((await app.request('PATCH', `/api/owner/orders/${order._id}/items/${app.fixtures.tea._id}/status`, {
+      body: { status: 'delivered' }, token: ownerToken
+    })).status, 409);
+  } finally {
+    adminSocket.disconnect();
+    ownerSocket.disconnect();
+    customerSocket.disconnect();
+  }
+});
+
+test('owners and admins can cancel one unpaid food item with correct bill totals', async () => {
+  const order = await placeOrder();
+  assert.equal((await app.request('PATCH', `/api/owner/orders/${order._id}/items/${app.fixtures.fuska._id}/cancel`, {
+    token: ownerToken
+  })).status, 404);
+  const ownerCancel = await app.request('PATCH', `/api/owner/orders/${order._id}/items/${app.fixtures.tea._id}/cancel`, {
+    token: ownerToken
+  });
+  assert.equal(ownerCancel.status, 200);
+  assert.equal(ownerCancel.data.sales, 0);
+  assert.deepEqual(ownerCancel.data.items.map(({ name, status }) => [name, status]), [['Tea', 'cancelled']]);
+
+  const customerOrder = await app.request('GET', `/api/orders/${order.customerReference}`);
+  assert.equal(customerOrder.data.totalAmount, 50);
+  assert.equal(customerOrder.data.items.find(({ name }) => name === 'Tea').status, 'cancelled');
+
+  const adminCancel = await admin('PATCH', `/api/admin/orders/${order._id}/items/${app.fixtures.fuska._id}/cancel`);
+  assert.equal(adminCancel.status, 200);
+  assert.equal(adminCancel.data.status, 'cancelled');
+  assert.equal(adminCancel.data.totalAmount, 0);
+  assert.equal(adminCancel.data.orderStatus, 'closed');
+  assert.equal(adminCancel.data.paymentStatus, 'unpaid');
+  assert.deepEqual(adminCancel.data.ownerBreakdown, []);
+
+});
+
 test('dashboards and reports agree on totals and exclude cancelled orders', async () => {
   const dashboard = (await admin('GET', '/api/admin/dashboard')).data;
   const report = (await admin('GET', '/api/admin/reports')).data;
   const { stats } = dashboard;
   assert.ok(stats.totalOrders > 0);
-  assert.equal(stats.cancelled, 1);
+  assert.equal(stats.cancelled, 0);
   assert.equal(stats.pending, stats.totalOrders);
   assert.equal(stats.totalSales, stats.totalOrders * 90);
   assert.equal(stats.paidAmount, 90);
@@ -161,7 +222,7 @@ test('dashboards and reports agree on totals and exclude cancelled orders', asyn
   const ownerReport = (await app.request('GET', '/api/owner/reports', { token: ownerToken })).data;
   assert.equal(ownerRow.sales, stats.totalOrders * 40);
   assert.equal(ownerDashboard.earnings.sales, ownerRow.sales);
-  assert.equal(ownerDashboard.orderCounts.cancelled, 1);
+  assert.equal(ownerDashboard.orderCounts.cancelled || 0, 1);
   assert.equal(ownerReport.summary.sales, ownerRow.sales);
   assert.equal(ownerReport.summary.orders, stats.totalOrders);
   assert.ok(ownerReport.orders.every(({ items }) => items.every(({ name }) => name === 'Tea')));

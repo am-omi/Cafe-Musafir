@@ -60,7 +60,7 @@ export async function getAdminDashboard() {
 
 function summarizeProducts(orders) {
   const products = new Map();
-  for (const item of orders.flatMap((order) => order.items)) {
+  for (const item of orders.flatMap((order) => order.items).filter((item) => item.status !== 'cancelled')) {
     const key = String(item.product);
     const row = products.get(key) || { name: item.name, quantity: 0, sales: 0 };
     row.quantity += item.quantity;

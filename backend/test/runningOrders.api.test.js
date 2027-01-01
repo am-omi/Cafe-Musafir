@@ -191,14 +191,24 @@ test('a price change does not alter items already ordered', async () => {
   assert.equal((await order([[cake, 1]], data.sessionToken)).data.totalAmount, 110);
 });
 
-test('cancelling ends the session and new items return a served order to the kitchen', async () => {
+test('owners can serve an item in one step and added items return to pending', async () => {
   const { data } = await order([[coffee, 1]]);
-  const status = (value) => admin('PATCH', `/api/admin/orders/${data._id}/status`, { status: value });
-  await status('delivered');
-  assert.equal((await order([[coffee, 1]], data.sessionToken)).data.status, 'pending');
-  assert.equal((await status('cancelled')).data.orderStatus, 'closed');
-  assert.equal((await markPaid(data._id, 200)).status, 409);
-  assert.notEqual((await order([[coffee, 1]], data.sessionToken)).data._id, data._id);
+  const served = await app.request('PATCH', `/api/owner/orders/${data._id}/items/${coffee._id}/status`, {
+    body: { status: 'delivered' }, token: ownerToken
+  });
+  assert.equal(served.data.items[0].status, 'delivered');
+  assert.equal(served.data.status, 'delivered');
+  const addition = await order([[coffee, 1]], data.sessionToken);
+  assert.equal(addition.data._id, data._id);
+  assert.deepEqual(addition.data.items.map(({ status }) => status), ['delivered', 'pending']);
+  assert.equal(addition.data.status, 'pending');
+});
+
+test('a food item cannot be cancelled after payment starts', async () => {
+  const { data } = await order([[coffee, 1], [burger, 1]]);
+  await admin('POST', `/api/admin/orders/${data._id}/payment`, { amount: 10 });
+  const cancelled = await admin('PATCH', `/api/admin/orders/${data._id}/items/${coffee._id}/cancel`);
+  assert.equal(cancelled.status, 409);
 });
 
 test('orders saved before this feature can still be listed and paid', async () => {

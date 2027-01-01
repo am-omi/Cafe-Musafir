@@ -16,9 +16,107 @@
   margin: 6px 0 0;
 }
 
+.owner-order-filter-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.owner-order-filter-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 58px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: white;
+  color: var(--brown);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.owner-order-filter-button strong {
+  display: grid;
+  min-width: 28px;
+  min-height: 28px;
+  place-items: center;
+  border-radius: 999px;
+  background: #edf3ef;
+  color: var(--green);
+  font-size: 12px;
+}
+
+.owner-order-filter-button:hover,
+.owner-order-filter-button:focus-visible {
+  border-color: #a9c3b0;
+  background: #f7faf8;
+  outline: none;
+}
+
+.owner-modal-order-list {
+  display: grid;
+  gap: 10px;
+}
+
+.owner-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
 .owner-order-list {
   display: grid;
   gap: 10px;
+}
+
+.owner-item-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.owner-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 10px;
+}
+
+.owner-item-details {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.owner-item-action {
+  flex: 0 0 auto;
+  min-height: 36px;
+  border: 1px solid #b8d1c0;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: #edf5ef;
+  color: var(--green);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.owner-item-action:hover {
+  background: #dcece1;
+}
+
+.owner-item-action:focus-visible {
+  outline: 3px solid #8bb79a;
+  outline-offset: 2px;
 }
 
 .owner-order-foot {
@@ -62,5 +160,14 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 4px;
+  }
+
+  .owner-order-filter-buttons {
+    grid-template-columns: 1fr;
+  }
+
+  .owner-item-row {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

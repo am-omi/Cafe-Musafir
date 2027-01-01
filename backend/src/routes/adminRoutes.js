@@ -16,7 +16,7 @@ router.get('/admin/dashboard', reportController.getDashboard);
 router.get('/admin/reports', reportController.getReport);
 
 router.get('/admin/orders', orderController.listOrders);
-router.patch('/admin/orders/:id/status', orderController.updateOrderStatus);
+router.patch('/admin/orders/:id/items/:productId/cancel', orderController.cancelItem);
 router.post('/admin/orders/:id/payment', orderController.recordPayment);
 router.post('/admin/orders/:id/mark-paid', orderController.markOrderPaid);
 router.post('/admin/orders/:id/notify', orderController.notifyCustomer);

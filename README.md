@@ -87,7 +87,7 @@ The admin **Reviews & QR** page keeps the external review destination and QR, an
 
 ## Owner logins
 
-Owner accounts have read-only access to their own menu items' orders, statuses, sales, collected payments, and unpaid balances. Set `OWNER_MEHADI_PASSWORD`, `OWNER_SHUVO_PASSWORD`, and `OWNER_SHAKIL_PASSWORD` in the ignored `backend/.env`, then run `npm run seed:owner-logins`. Owner credentials are stored separately from administrator accounts, and the script stores only password hashes.
+Owner accounts see only orders containing their own menu items, along with their sales, collected payments, and unpaid balances. Each owner can mark their own food items served in one action or cancel an unpaid item. The super admin can cancel any unpaid item, manage payment, and send customer notifications. The order status rolls up automatically when all remaining items are served; the customer and super admin see each item's status update in real time. Item cancellation is disabled after payment starts so the bill and payment records stay consistent. Set `OWNER_MEHADI_PASSWORD`, `OWNER_SHUVO_PASSWORD`, and `OWNER_SHAKIL_PASSWORD` in the ignored `backend/.env`, then run `npm run seed:owner-logins`. Owner credentials are stored separately from administrator accounts, and the script stores only password hashes.
 
 ## Shared local and live data
 

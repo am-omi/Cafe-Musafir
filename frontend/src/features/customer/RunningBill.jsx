@@ -18,11 +18,17 @@ import { formatMoney } from '../../utils/format';
 import { downloadOrderReceiptPng } from './receiptImage';
 
 const STATUS_STEPS = [
-  { key: 'pending', label: 'Received' },
-  { key: 'preparing', label: 'Preparing' },
-  { key: 'ready', label: 'Ready' },
+  { key: 'pending', label: 'Pending' },
   { key: 'delivered', label: 'Served' },
 ];
+
+const ITEM_STATUS_LABELS = {
+  pending: 'Pending',
+  preparing: 'Preparing',
+  ready: 'Ready for delivery',
+  delivered: 'Served',
+  cancelled: 'Cancelled'
+};
 
 function formatDateTime(dateString) {
   if (!dateString) return '';
@@ -60,12 +66,11 @@ function StatusBadge({ order }) {
 }
 
 function OrderProgress({ status }) {
-  const activeIndex = STATUS_STEPS.findIndex((step) => step.key === status);
-  if (activeIndex < 0) return null;
+  const activeIndex = status === 'delivered' ? 1 : 0;
 
   return (
     <div className="mt-3 rounded-xl border border-cm-line bg-cm-canvas/70 px-3 py-2.5" aria-label={`Order status: ${STATUS_STEPS[activeIndex].label}`}>
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-2 gap-1">
         {STATUS_STEPS.map((step, index) => {
           const isDone = index <= activeIndex;
           const isCurrent = index === activeIndex;
@@ -288,6 +293,25 @@ export default function RunningBill({ order, notification, onStartNewOrder }) {
 
           {!isClosed && !isCancelled && <OrderProgress status={order.status} />}
 
+          {!isCancelled && (
+            <section className="mt-3 rounded-xl border border-cm-line bg-white px-3.5 py-3 text-left" aria-live="polite">
+              <h3 className="m-0 mb-2 text-[13px] font-extrabold text-cm-forest">Food progress</h3>
+              <div className="grid gap-2">
+                {order.items.map((item) => {
+                  const status = item.status || 'pending';
+                  return (
+                    <div key={`${item.product}-${item.price}`} className="flex items-center justify-between gap-3 text-[13px]">
+                      <span className="font-semibold text-cm-ink">{item.name} × {item.quantity}</span>
+                      <span className={`item-fulfillment item-fulfillment-${status}`}>
+                        {ITEM_STATUS_LABELS[status] || status}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {showDetails && (
             <>
               <div className="my-3.5 border-y border-dashed border-cm-line-strong py-3 text-left">
@@ -296,13 +320,19 @@ export default function RunningBill({ order, notification, onStartNewOrder }) {
                     key={`${item.product}-${item.price}`}
                     className="flex items-center gap-2 py-1.5 text-sm"
                   >
-                    <span className="flex-1 font-semibold text-cm-ink">{item.name}</span>
+                    <span className={`flex-1 font-semibold ${item.status === 'cancelled' ? 'text-cm-muted line-through' : 'text-cm-ink'}`}>
+                      {item.name}
+                    </span>
                     <span className="text-[13px] font-semibold tabular-nums text-cm-muted">
                       × {item.quantity}
                     </span>
-                    <span className="min-w-[68px] text-right font-bold tabular-nums text-cm-forest">
-                      {formatMoney(item.subtotal)}
-                    </span>
+                    {item.status === 'cancelled' ? (
+                      <span className="text-[11px] font-bold text-[#9b2e26]">Cancelled</span>
+                    ) : (
+                      <span className="min-w-[68px] text-right font-bold tabular-nums text-cm-forest">
+                        {formatMoney(item.subtotal)}
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>

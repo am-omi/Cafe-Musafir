@@ -33,14 +33,19 @@ test('every management endpoint enforces its role', async () => {
     ['GET', '/api/review'], ['PUT', '/api/review'], ['GET', '/api/review/qr'], ['GET', '/api/review/feedback-qr'],
     ['GET', '/api/admin/reviews'], ['PATCH', `/api/admin/reviews/${id}/status`],
     ['GET', '/api/admin/products'], ['POST', '/api/products'], ['PATCH', `/api/products/${id}`], ['DELETE', `/api/products/${id}`],
-    ['GET', '/api/admin/orders'], ['PATCH', `/api/admin/orders/${id}/status`], ['POST', `/api/admin/orders/${id}/payment`],
+    ['GET', '/api/admin/orders'], ['PATCH', `/api/admin/orders/${id}/items/${id}/cancel`], ['POST', `/api/admin/orders/${id}/payment`],
     ['POST', `/api/admin/orders/${id}/notify`], ['GET', '/api/admin/dashboard'], ['GET', '/api/admin/reports']
   ];
   for (const [method, path] of adminEndpoints) {
     assert.equal((await app.request(method, path)).status, 401, `${method} ${path} without a token`);
     assert.equal((await app.request(method, path, { token: ownerToken })).status, 403, `${method} ${path} as owner`);
   }
-  for (const path of ['/api/owner/dashboard', '/api/owner/reports']) {
+  for (const path of [
+    '/api/owner/dashboard',
+    '/api/owner/reports',
+    `/api/owner/orders/${id}/items/${id}/status`,
+    `/api/owner/orders/${id}/items/${id}/cancel`
+  ]) {
     assert.equal((await app.request('GET', path)).status, 401);
     assert.equal((await admin('GET', path)).status, 403);
   }

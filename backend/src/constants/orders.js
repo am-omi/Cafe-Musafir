@@ -1,5 +1,7 @@
 export const ORDER_STATUSES = Object.freeze(['pending', 'preparing', 'ready', 'delivered', 'cancelled']);
 
+export const ORDER_ITEM_STATUSES = Object.freeze(['pending', 'preparing', 'ready', 'delivered', 'cancelled']);
+
 // The bill's life cycle. It is separate from the kitchen progress above.
 export const BILL_STATUSES = Object.freeze(['open', 'closed']);
 

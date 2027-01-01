@@ -1,18 +1,15 @@
 import { useState } from 'react';
 import {
-  ArrowRight,
   Bell,
   Check,
   CheckCircle2,
   Clock,
   Copy,
-  Flame,
-  Sparkles,
   Table2,
   WalletCards,
+  XCircle,
 } from 'lucide-react';
-import { ORDER_STATUSES } from '../../constants/orders';
-import { capitalize, formatMoney, formatTime } from '../../utils/format';
+import { formatMoney, formatTime } from '../../utils/format';
 
 const STATUS_STYLE = {
   pending: {
@@ -42,28 +39,12 @@ const STATUS_STYLE = {
   },
 };
 
-const NEXT_STEP = {
-  pending: {
-    status: 'preparing',
-    label: 'Start preparing',
-    Icon: Flame,
-    className:
-      'border-[#fed7aa] bg-[#fff4e5] text-[#9a3412] hover:border-[#f59e0b] hover:bg-[#ffedd5]',
-  },
-  preparing: {
-    status: 'ready',
-    label: 'Mark ready',
-    Icon: Sparkles,
-    className:
-      'border-[#bfe3cb] bg-[#e9f7ee] text-[#186237] hover:border-[#22a05a] hover:bg-[#ddf2e5]',
-  },
-  ready: {
-    status: 'delivered',
-    label: 'Mark served',
-    Icon: Check,
-    className:
-      'border-[#b7d7c3] bg-cm-green-soft text-cm-forest hover:border-cm-green hover:bg-[#d7ebde]',
-  },
+const ITEM_STATUS_LABELS = {
+  pending: 'Pending',
+  preparing: 'Preparing',
+  ready: 'Ready',
+  delivered: 'Served',
+  cancelled: 'Cancelled',
 };
 
 function getOrderAge(createdAt, now) {
@@ -112,16 +93,16 @@ export default function OrderCard({
   onPayment,
   onMarkPaid,
   onNotify,
-  onStatusChange,
+  onCancelItem,
 }) {
   const [copied, setCopied] = useState(false);
 
   const canMarkPaid = order.paymentStatus !== 'paid' && order.status !== 'cancelled';
   const style = STATUS_STYLE[order.status] || STATUS_STYLE.pending;
   const itemCount = order.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
-  const nextStep = NEXT_STEP[order.status];
   const isOpen = order.status !== 'delivered' && order.status !== 'cancelled';
   const age = isOpen ? getOrderAge(order.createdAt, now) : null;
+  const canCancelItems = order.paymentStatus === 'unpaid' && order.status !== 'cancelled';
 
   const copyToken = async () => {
     try {
@@ -204,30 +185,31 @@ export default function OrderCard({
                 </span>
                 <span className="truncate font-semibold">{item.name}</span>
               </span>
-              <strong className="shrink-0 font-bold tabular-nums text-cm-ink-soft">
-                {formatMoney(item.subtotal)}
-              </strong>
+              <span className={`item-fulfillment item-fulfillment-${item.status || 'pending'}`}>
+                {ITEM_STATUS_LABELS[item.status || 'pending'] || item.status}
+              </span>
+              {item.status === 'cancelled' ? (
+                <span className="sr-only">Cancelled item, removed from the bill</span>
+              ) : (
+                <strong className="shrink-0 font-bold tabular-nums text-cm-ink-soft">
+                  {formatMoney(item.subtotal)}
+                </strong>
+              )}
+              {canCancelItems && !['delivered', 'cancelled'].includes(item.status) && (
+                <button
+                  type="button"
+                  onClick={() => onCancelItem(order, item)}
+                  aria-label={`Cancel ${item.name}`}
+                  className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-lg border border-[#edc7c2] bg-[#fff6f4] px-2 text-[10px] font-bold text-[#9b2e26] transition hover:bg-[#fde9e6]"
+                >
+                  <XCircle size={12} />
+                  Cancel
+                </button>
+              )}
             </div>
           ))}
         </div>
       </div>
-
-      {/* Quick one-tap progression strip */}
-      {nextStep && (
-        <div className="px-4 pt-2.5">
-          <button
-            type="button"
-            onClick={() => onStatusChange(order, nextStep.status)}
-            className={`flex min-h-8 w-full items-center justify-between rounded-xl border px-3 text-[12px] font-bold transition active:scale-[0.98] ${nextStep.className}`}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <nextStep.Icon size={13} />
-              {nextStep.label}
-            </span>
-            <ArrowRight size={13} />
-          </button>
-        </div>
-      )}
 
       {/* Footer Totals & Actions */}
       <footer className="flex flex-col gap-2.5 px-4 pb-3.5 pt-2.5">
@@ -250,7 +232,7 @@ export default function OrderCard({
         <div className="flex flex-col gap-2">
           {canMarkPaid ? (
             <>
-              <div className="grid grid-cols-[1fr_auto] gap-2">
+              <div>
                 <button
                   type="button"
                   onClick={() => onMarkPaid(order)}
@@ -259,18 +241,6 @@ export default function OrderCard({
                   <CheckCircle2 size={14} />
                   Mark paid
                 </button>
-                <select
-                  aria-label="Order status"
-                  value={order.status}
-                  onChange={(event) => onStatusChange(order, event.target.value)}
-                  className="min-h-9 w-[112px] rounded-xl border border-cm-line bg-cm-canvas/70 px-2.5 text-[12px] font-bold text-cm-ink outline-none transition focus:border-cm-green focus:bg-white"
-                >
-                  {ORDER_STATUSES.map((status) => (
-                    <option key={status} value={status}>
-                      {capitalize(status)}
-                    </option>
-                  ))}
-                </select>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -292,7 +262,7 @@ export default function OrderCard({
               </div>
             </>
           ) : (
-            <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => onPayment(order)}
@@ -309,18 +279,6 @@ export default function OrderCard({
                 <Bell size={13} />
                 Notify
               </button>
-              <select
-                aria-label="Order status"
-                value={order.status}
-                onChange={(event) => onStatusChange(order, event.target.value)}
-                className="min-h-9 rounded-xl border border-cm-line bg-cm-canvas/70 px-2 text-[12px] font-bold text-cm-ink outline-none transition focus:border-cm-green focus:bg-white"
-              >
-                {ORDER_STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {capitalize(status)}
-                  </option>
-                ))}
-              </select>
             </div>
           )}
         </div>

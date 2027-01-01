@@ -9,11 +9,10 @@ const QUICK_MESSAGES = [
 ];
 
 export default function OrderActionModal({ modal, onClose, onConfirm }) {
-  const { type, order, nextStatus } = modal;
+  const { type, order, item } = modal;
   const [amount, setAmount] = useState(String(order.remainingAmount ?? order.totalAmount ?? ''));
   const [method, setMethod] = useState('cash');
   const [message, setMessage] = useState('');
-  const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -38,8 +37,7 @@ export default function OrderActionModal({ modal, onClose, onConfirm }) {
         amount: Number(amount),
         method,
         message: message.trim(),
-        reason: reason.trim(),
-        nextStatus,
+        item,
       });
       if (ok) onClose();
     } finally {
@@ -75,14 +73,14 @@ export default function OrderActionModal({ modal, onClose, onConfirm }) {
       ctaClass: 'from-cm-forest to-cm-green text-[#fffdf8]',
       disabled: !message.trim(),
     },
-    cancel: {
-      eyebrow: 'Cancel order',
-      title: `Cancel ${order.tokenNumber}`,
+    cancelItem: {
+      eyebrow: 'Cancel order item',
+      title: `Cancel ${item?.name || 'item'}?`,
       Icon: XCircle,
       iconBg: 'bg-[#fde9e6] text-[#9b2e26]',
-      cta: 'Cancel order',
+      cta: 'Cancel item',
       ctaClass: 'from-[#a93830] to-[#b5473e] text-white',
-      disabled: !reason.trim(),
+      disabled: false,
     },
   }[type];
 
@@ -222,19 +220,10 @@ export default function OrderActionModal({ modal, onClose, onConfirm }) {
             </>
           )}
 
-          {type === 'cancel' && (
-            <label className="grid gap-1.5 text-[12px] font-bold text-cm-ink-soft">
-              <span>Cancellation reason <span className="text-[#b5473e]">*</span></span>
-              <textarea
-                rows={3}
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder="e.g. Customer changed mind, item out of stock…"
-                className={`${inputClass} resize-y leading-snug`}
-                autoFocus
-                required
-              />
-            </label>
+          {type === 'cancelItem' && (
+            <div className="rounded-xl border border-[#f2c4be] bg-[#fff6f4] px-4 py-3 text-[13px] text-cm-ink-soft">
+              Cancel {item?.quantity} × {item?.name} from {order.tokenNumber}? This item will be removed from the bill.
+            </div>
           )}
         </div>
 

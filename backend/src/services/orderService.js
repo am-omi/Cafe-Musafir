@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
-import { MAX_ITEM_QUANTITY, NOTIFICATION_TYPES, ORDER_STATUSES } from '../constants/orders.js';
+import { MAX_ITEM_QUANTITY, NOTIFICATION_TYPES, ORDER_ITEM_STATUSES } from '../constants/orders.js';
 import { Counter, Notification, Order, Product, Table } from '../models/index.js';
-import { emitToAdmins, emitToCustomer } from '../sockets/index.js';
+import { emitToAdmins, emitToCustomer, emitToOwner } from '../sockets/index.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
 import { HttpError } from '../utils/HttpError.js';
 import { calculateBill, closeOrder, mergeItems } from './orderBilling.js';
@@ -63,6 +63,21 @@ export function toCustomerOrder(order) {
 export const emitOrderToCustomer = (order) =>
   emitToCustomer(order.customerReference, 'order:update', toCustomerOrder(order));
 
+export function emitOrderChanges(order) {
+  emitToAdmins('orders:update', order);
+  emitOrderToCustomer(order);
+  for (const ownerId of new Set(order.items.map((item) => String(item.owner)))) {
+    emitToOwner(ownerId, 'owner:orders:update');
+  }
+}
+
+function getAggregateOrderStatus(items) {
+  const activeItems = items.filter((item) => item.status !== 'cancelled');
+  if (!activeItems.length) return 'cancelled';
+  if (activeItems.every((item) => item.status === 'delivered')) return 'delivered';
+  return 'pending';
+}
+
 /** Returns the order a request key already produced, so a retry changes nothing. */
 async function findRepeatedRequest(idempotencyKey, sessionToken) {
   const order = await Order.findOne({ requestKeys: idempotencyKey });
@@ -91,6 +106,12 @@ async function addToRunningOrder(sessionToken, { table, items, idempotencyKey })
     if (closed || (idempotencyKey && current.requestKeys.includes(idempotencyKey))) return;
 
     const mergedItems = mergeItems([...current.items.map((item) => item.toObject()), ...items]);
+    const addedProductIds = new Set(items.map((item) => String(item.product)));
+    for (const item of mergedItems) {
+      if (addedProductIds.has(String(item.product)) && !['delivered', 'cancelled'].includes(item.status)) {
+        item.status = 'pending';
+      }
+    }
     current.set({
       items: mergedItems,
       ...calculateBill(mergedItems, current.paidAmount)
@@ -100,14 +121,12 @@ async function addToRunningOrder(sessionToken, { table, items, idempotencyKey })
       current.table = table._id;
       current.tableNumber = table.number;
     }
-    // The kitchen has new work even if everything so far was finished.
-    if (['ready', 'delivered'].includes(current.status)) current.status = 'pending';
+    current.status = getAggregateOrderStatus(mergedItems);
     if (idempotencyKey) current.requestKeys.push(idempotencyKey);
   }, '+requestKeys');
   if (closed) return null;
 
-  emitToAdmins('orders:update', order);
-  emitOrderToCustomer(order);
+  emitOrderChanges(order);
   return order;
 }
 
@@ -125,6 +144,9 @@ async function createOrder({ table, items, idempotencyKey }) {
         requestKeys: idempotencyKey ? [idempotencyKey] : []
       });
       emitToAdmins('orders:new', order);
+      for (const ownerId of new Set(order.items.map((item) => String(item.owner)))) {
+        emitToOwner(ownerId, 'owner:orders:update');
+      }
       return { order, created: true, sessionToken };
     } catch (error) {
       if (error?.code !== DUPLICATE_KEY_CODE) throw error;
@@ -213,20 +235,56 @@ export function listOrders({ status, table, search, owner, view }) {
     .populate('paymentConfirmedBy', 'name');
 }
 
-export async function updateOrderStatus(id, { status, reason }) {
-  if (!ORDER_STATUSES.includes(status)) throw new HttpError(400, 'Invalid order status');
-  const order = await updateOrder(id, (current) => {
-    const wasCancelled = current.status === 'cancelled';
-    current.status = status;
-    if (status === 'cancelled') {
-      current.cancellationReason = reason || 'Cancelled by admin';
+export async function updateOwnerItemStatus(orderId, productId, ownerId, status) {
+  if (!mongoose.isValidObjectId(orderId) || !mongoose.isValidObjectId(productId)) {
+    throw new HttpError(400, 'Invalid order or product id');
+  }
+  const ownerStatuses = ['delivered'];
+  if (!ownerStatuses.includes(status) || !ORDER_ITEM_STATUSES.includes(status)) {
+    throw new HttpError(400, 'Invalid item status');
+  }
+  const order = await updateOrder(orderId, (current) => {
+    if (current.status === 'cancelled') throw new HttpError(409, 'Cancelled orders cannot be updated.');
+    const items = current.items.filter((entry) => String(entry.product) === String(productId)
+      && String(entry.owner) === String(ownerId));
+    if (!items.length) throw new HttpError(404, 'Order item not found.');
+    const pendingItems = items.filter((item) => item.status !== 'delivered' && item.status !== 'cancelled');
+    if (!pendingItems.length) {
+      throw new HttpError(409, 'This food item is already served or cancelled.');
+    }
+    for (const item of pendingItems) item.status = status;
+    current.status = getAggregateOrderStatus(current.items);
+  });
+  emitOrderChanges(order);
+  return order;
+}
+
+export async function cancelOrderItem(orderId, productId, ownerId) {
+  if (!mongoose.isValidObjectId(orderId) || !mongoose.isValidObjectId(productId)) {
+    throw new HttpError(400, 'Invalid order or product id');
+  }
+  const order = await updateOrder(orderId, (current) => {
+    if (current.status === 'cancelled' || current.orderStatus === 'closed') {
+      throw new HttpError(409, 'This order is closed and cannot be changed.');
+    }
+    if (current.paidAmount > 0 || current.paymentStatus !== 'unpaid') {
+      throw new HttpError(409, 'A food item cannot be cancelled after payment has started.');
+    }
+    const items = current.items.filter((item) => String(item.product) === String(productId)
+      && (!ownerId || String(item.owner) === String(ownerId)));
+    if (!items.length) throw new HttpError(404, 'Order item not found.');
+    const cancellableItems = items.filter((item) => !['delivered', 'cancelled'].includes(item.status));
+    if (!cancellableItems.length) throw new HttpError(409, 'This food item is already served or cancelled.');
+
+    for (const item of cancellableItems) item.status = 'cancelled';
+    current.set(calculateBill(current.items, current.paidAmount));
+    current.status = getAggregateOrderStatus(current.items);
+    if (current.status === 'cancelled') {
+      current.cancellationReason = 'All order items cancelled';
       closeOrder(current);
-    } else if (wasCancelled && current.paymentStatus !== 'paid') {
-      current.set({ orderStatus: 'open', closedAt: undefined });
     }
   });
-  emitToAdmins('orders:update', order);
-  emitOrderToCustomer(order);
+  emitOrderChanges(order);
   return order;
 }
 

@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { BILL_STATUSES, ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from '../constants/orders.js';
+import { BILL_STATUSES, ORDER_ITEM_STATUSES, ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES } from '../constants/orders.js';
 
 const { Schema } = mongoose;
 
@@ -11,6 +11,7 @@ const orderItemSchema = new Schema({
   quantity: { type: Number, required: true, min: 1 },
   owner: { type: Schema.Types.ObjectId, ref: 'Owner', required: true },
   ownerName: { type: String, required: true },
+  status: { type: String, enum: ORDER_ITEM_STATUSES, default: 'pending' },
   subtotal: { type: Number, required: true, min: 0 }
 }, { _id: false });
 

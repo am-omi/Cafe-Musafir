@@ -22,6 +22,9 @@ function authenticateSocket(socket, next) {
 
 function handleConnection(socket) {
   if (socket.data.identity?.role === ROLES.SUPER_ADMIN) socket.join(ADMIN_ROOM);
+  if (socket.data.identity?.role === ROLES.OWNER && socket.data.identity.ownerId) {
+    socket.join(`owner:${socket.data.identity.ownerId}`);
+  }
   socket.on('customer:join', (reference) => {
     if (typeof reference === 'string' && CUSTOMER_REFERENCE_PATTERN.test(reference)) socket.join(reference);
   });
@@ -34,5 +37,7 @@ export function createSocketServer(httpServer) {
 }
 
 export const emitToAdmins = (event, payload) => io?.to(ADMIN_ROOM).emit(event, payload);
+
+export const emitToOwner = (ownerId, event, payload) => io?.to(`owner:${ownerId}`).emit(event, payload);
 
 export const emitToCustomer = (customerReference, event, payload) => io?.to(customerReference).emit(event, payload);
