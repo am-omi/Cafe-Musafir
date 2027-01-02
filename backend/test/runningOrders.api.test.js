@@ -57,7 +57,10 @@ test('the complete running order workflow', async () => {
   await Order.collection.updateOne({ tokenNumber: first.data.tokenNumber }, { $set: { createdAt: new Date(Date.now() - 30 * 60_000) } });
   const second = await order([[burger, 1]], oldSession);
   assert.equal(second.data.tokenNumber, first.data.tokenNumber);
-  assert.deepEqual(lines(second.data), [['Coffee', 1], ['Burger', 3]]);
+  assert.deepEqual(lines(second.data), [['Coffee', 1], ['Burger', 2], ['Burger', 1]]);
+  assert.equal(second.data.items[1].batchId, first.data.items[1].batchId);
+  assert.notEqual(second.data.items[1].batchId, second.data.items[2].batchId);
+  assert.ok(second.data.items[2].addedAt);
   assert.equal(second.data.totalAmount, 550);
   assert.equal(second.data.sessionToken, undefined);
   assert.deepEqual(second.data.ownerBreakdown.map(({ sales }) => sales), [100, 450]);
@@ -143,6 +146,30 @@ test('simultaneous additions are all kept', async () => {
   assert.equal((await Order.findById(data._id)).totalAmount, 700);
 });
 
+test('owners receive scoped alerts for new items and additions', async () => {
+  const ownerSocket = io(app.baseUrl, { auth: { token: ownerToken }, transports: ['websocket'] });
+  try {
+    await new Promise((resolve) => ownerSocket.once('connect', resolve));
+    const newOrderAlert = new Promise((resolve) => ownerSocket.once('owner:orders:new', resolve));
+    const created = await order([[coffee, 1], [burger, 2]]);
+    const initialAlert = await newOrderAlert;
+    assert.equal(initialAlert.tokenNumber, created.data.tokenNumber);
+    assert.equal(initialAlert.isAddition, false);
+    assert.deepEqual(initialAlert.items, [{ name: 'Coffee', quantity: 1 }]);
+
+    const additionAlert = new Promise((resolve) => ownerSocket.once('owner:orders:new', resolve));
+    const addition = await order([[coffee, 2]], created.data.sessionToken);
+    const added = await additionAlert;
+    assert.equal(added.tokenNumber, created.data.tokenNumber);
+    assert.equal(added.isAddition, true);
+    assert.deepEqual(added.items, [{ name: 'Coffee', quantity: 2 }]);
+    assert.ok(added.addedAt);
+    assert.notEqual(addition.data.items[0].batchId, addition.data.items.at(-1).batchId);
+  } finally {
+    ownerSocket.disconnect();
+  }
+});
+
 test('payment is confirmed once, by an admin, for the amount shown', async () => {
   const { data } = await order([[coffee, 1]]);
   const path = `/api/admin/orders/${data._id}/mark-paid`;
@@ -202,6 +229,30 @@ test('owners can serve an item in one step and added items return to pending', a
   assert.equal(addition.data._id, data._id);
   assert.deepEqual(addition.data.items.map(({ status }) => status), ['delivered', 'pending']);
   assert.equal(addition.data.status, 'pending');
+});
+
+test('oldest unserved items sort above newer and served orders', async () => {
+  const first = await order([[coffee, 1]]);
+  const firstItemTime = new Date(Date.now() - 60 * 60_000);
+  await Order.updateOne(
+    { _id: first.data._id },
+    { $set: { 'items.0.addedAt': firstItemTime } }
+  );
+  const second = await order([[coffee, 1]]);
+  await order([[coffee, 1]], second.data.sessionToken);
+  const served = await order([[coffee, 1]]);
+  await app.request('PATCH', `/api/owner/orders/${served.data._id}/items/${coffee._id}/status`, {
+    body: { status: 'delivered' },
+    token: ownerToken
+  });
+
+  const dashboard = await app.request('GET', '/api/owner/dashboard', { token: ownerToken });
+  const firstIndex = dashboard.data.orders.findIndex(({ id }) => id === first.data._id);
+  const secondIndex = dashboard.data.orders.findIndex(({ id }) => id === second.data._id);
+  const servedIndex = dashboard.data.orders.findIndex(({ id }) => id === served.data._id);
+  assert.ok(firstIndex >= 0 && secondIndex >= 0);
+  assert.ok(servedIndex >= 0);
+  assert.ok(firstIndex < secondIndex && secondIndex < servedIndex);
 });
 
 test('a food item cannot be cancelled after payment starts', async () => {

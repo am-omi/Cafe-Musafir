@@ -27,6 +27,8 @@ router.post('/admin/orders/:id/payment', orderController.recordPayment);
 router.post('/admin/orders/:id/mark-paid', orderController.markOrderPaid);
 router.post('/admin/orders/:id/notify', orderController.notifyCustomer);
 
+router.get('/admin/menu/category-order', productController.getCategoryOrder);
+router.put('/admin/menu/category-order', productController.updateCategoryOrder);
 router.get('/admin/products', productController.listAllProducts);
 router.post('/products', requireAdmin, productController.createProduct);
 router.patch('/products/:id', requireAdmin, productController.updateProduct);

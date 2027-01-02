@@ -11,7 +11,7 @@
 }
 
 .owner-orders-heading p {
-  color: #8b806f;
+  color: #af4b4d;
   font-size: 13px;
   margin: 6px 0 0;
 }
@@ -45,22 +45,22 @@
   min-height: 28px;
   place-items: center;
   border-radius: 999px;
-  background: #edf3ef;
+  background: #f3eded;
   color: var(--green);
   font-size: 12px;
 }
 
 .owner-order-filter-button:hover,
 .owner-order-filter-button:focus-visible {
-  border-color: #a9c3b0;
-  background: #f7faf8;
+  border-color: #c8a4a5;
+  background: #faf7f7;
   outline: none;
 }
 
 .owner-order-filter-button.is-active {
   border-color: var(--green);
-  background: #edf5ef;
-  box-shadow: 0 0 0 2px rgb(35 99 71 / 10%);
+  background: #f4eeee;
+  box-shadow: 0 0 0 2px rgba(99,35,36,10%);
 }
 
 .owner-modal-order-list {
@@ -106,10 +106,10 @@
 .owner-item-action {
   flex: 0 0 auto;
   min-height: 36px;
-  border: 1px solid #b8d1c0;
+  border: 1px solid #d3b6b6;
   border-radius: 8px;
   padding: 0 10px;
-  background: #edf5ef;
+  background: #f4eeee;
   color: var(--green);
   font: inherit;
   font-size: 12px;
@@ -118,11 +118,11 @@
 }
 
 .owner-item-action:hover {
-  background: #dcece1;
+  background: #e9dfdf;
 }
 
 .owner-item-action:focus-visible {
-  outline: 3px solid #8bb79a;
+  outline: 3px solid #b88a8b;
   outline-offset: 2px;
 }
 
@@ -130,7 +130,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: #776a59;
+  color: #923e3f;
   font-size: 13px;
 }
 

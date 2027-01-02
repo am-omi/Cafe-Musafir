@@ -36,7 +36,7 @@ export default function ReviewForm({ onSubmitted }) {
           maxLength={80}
           onChange={(event) => setDisplayName(event.target.value)}
           placeholder="Anonymous"
-          className="min-h-11 w-full rounded-xl border border-cm-line bg-cm-canvas/50 px-3.5 py-2.5 text-[14.5px] font-medium text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#9c968a] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(35,99,71,0.12)]"
+          className="min-h-11 w-full rounded-xl border border-cm-line bg-cm-canvas/50 px-3.5 py-2.5 text-[14.5px] font-medium text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#be6869] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(99,35,36,0.12)]"
         />
       </label>
 
@@ -53,7 +53,7 @@ export default function ReviewForm({ onSubmitted }) {
           rows={4}
           onChange={(event) => setComment(event.target.value)}
           placeholder="How were the tea, snacks, and service today?"
-          className="w-full resize-y rounded-xl border border-cm-line bg-cm-canvas/50 px-3.5 py-2.5 text-[14.5px] font-medium leading-relaxed text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#9c968a] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(35,99,71,0.12)]"
+          className="w-full resize-y rounded-xl border border-cm-line bg-cm-canvas/50 px-3.5 py-2.5 text-[14.5px] font-medium leading-relaxed text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#be6869] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(99,35,36,0.12)]"
         />
       </label>
 
@@ -62,7 +62,7 @@ export default function ReviewForm({ onSubmitted }) {
       <button
         type="submit"
         disabled={submitting || !rating}
-        className="mt-1 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[13px] border-0 bg-gradient-to-br from-cm-forest to-cm-green px-5 text-[15px] font-bold text-[#fffdf8] shadow-[0_6px_18px_rgba(21,62,45,0.22)] transition enabled:hover:brightness-105"
+        className="mt-1 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[13px] border-0 bg-gradient-to-br from-cm-forest to-cm-green px-5 text-[15px] font-bold text-[#fffdf8] shadow-[0_6px_18px_rgba(62,21,22,0.22)] transition enabled:hover:brightness-105"
       >
         {submitting ? (
           <>

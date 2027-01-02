@@ -80,13 +80,21 @@ test("owner order projection exposes only that owner's item and revenue fields",
     totalAmount: 100,
     paidAmount: 50,
     items: [
-      { product: 'product-a', owner: 'owner-a', name: 'Milk Tea', quantity: 2, subtotal: 40, status: 'ready' },
+      { product: 'product-a', owner: 'owner-a', name: 'Milk Tea', quantity: 2, subtotal: 40, status: 'ready', batchId: 'batch-a', addedAt: new Date('2026-01-01T12:00:00Z') },
       { product: 'product-b', owner: 'owner-b', name: 'Fuska', quantity: 1, subtotal: 60, status: 'pending' }
     ],
     ownerBreakdown: [{ owner: 'owner-a', sales: 40, paidAmount: 20, unpaidAmount: 20 }]
   }, 'owner-a');
 
-  assert.deepEqual(projected.items, [{ product: 'product-a', name: 'Milk Tea', quantity: 2, subtotal: 40, status: 'ready' }]);
+  assert.deepEqual(projected.items, [{
+    product: 'product-a',
+    name: 'Milk Tea',
+    quantity: 2,
+    subtotal: 40,
+    status: 'ready',
+    batchId: 'batch-a',
+    addedAt: new Date('2026-01-01T12:00:00Z')
+  }]);
   assert.equal(projected.sales, 40);
   assert.equal(projected.tableName, 'Standing counter');
   assert.equal(projected.paid, 20);

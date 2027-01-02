@@ -124,11 +124,11 @@ export default function PublicMenuPage() {
     return (
       <div className="grid min-h-dvh place-content-center justify-items-center gap-3.5 bg-cm-canvas px-5 py-7 text-center font-sans text-cm-ink">
         <Brand variant="customer" subtitle="Freshly crafted menu" />
-        <p className="m-0 max-w-[340px] font-semibold text-[#9b2e26]">{error}</p>
+        <p className="m-0 max-w-[340px] font-semibold text-[#9b2628]">{error}</p>
         <button
           type="button"
           onClick={loadMenu}
-          className="inline-flex min-h-[42px] items-center justify-center rounded-xl border-0 bg-cm-forest px-5 font-bold text-[#fffdf8] shadow-[0_4px_12px_rgba(21,62,45,0.2)] transition hover:bg-cm-forest-mid"
+          className="inline-flex min-h-[42px] items-center justify-center rounded-xl border-0 bg-cm-forest px-5 font-bold text-[#fffdf8] shadow-[0_4px_12px_rgba(62,21,22,0.2)] transition hover:bg-cm-forest-mid"
         >
           Try again
         </button>

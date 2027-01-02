@@ -9,7 +9,7 @@ export default function OrderConfirmation({ order, notification }) {
     <main className="min-h-dvh bg-cm-canvas px-4 py-10 font-sans text-cm-ink">
       {notification && (
         <div
-          className="fixed left-1/2 top-[max(14px,env(safe-area-inset-top))] z-60 flex w-[min(500px,calc(100%-24px))] -translate-x-1/2 animate-cm-slide-down items-center gap-2 rounded-[14px] border border-[#e6cb8e] bg-[#fff7e2] px-[15px] py-3 text-[13.5px] font-semibold text-[#5e441b] shadow-[0_12px_32px_rgba(74,52,25,0.16)]"
+          className="fixed left-1/2 top-[max(14px,env(safe-area-inset-top))] z-60 flex w-[min(500px,calc(100%-24px))] -translate-x-1/2 animate-cm-slide-down items-center gap-2 rounded-[14px] border border-[#dc9899] bg-[#f3eeee] px-[15px] py-3 text-[13.5px] font-semibold text-[#5e1b1c] shadow-[0_12px_32px_rgba(74,25,26,0.16)]"
           role="status"
           aria-live="polite"
         >
@@ -22,7 +22,7 @@ export default function OrderConfirmation({ order, notification }) {
         <div className="flex justify-center">
           <Brand variant="customer" compact />
         </div>
-        <div className="mx-auto mb-4 mt-7 grid h-[72px] w-[72px] place-items-center rounded-full bg-[#dfece6] text-4xl text-cm-forest">
+        <div className="mx-auto mb-4 mt-7 grid h-[72px] w-[72px] place-items-center rounded-full bg-[#eae1e1] text-4xl text-cm-forest">
           ✓
         </div>
         <p className="m-0 text-[11px] font-extrabold uppercase tracking-[0.09em] text-cm-green">
@@ -50,7 +50,7 @@ export default function OrderConfirmation({ order, notification }) {
         </div>
 
         <a
-          className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-cm-forest to-cm-green px-4 font-bold text-[#fffdf8] no-underline shadow-[0_4px_14px_rgba(21,62,45,0.22)] transition hover:brightness-105"
+          className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-cm-forest to-cm-green px-4 font-bold text-[#fffdf8] no-underline shadow-[0_4px_14px_rgba(62,21,22,0.22)] transition hover:brightness-105"
           href={getOrderTokenUrl(order.customerReference)}
           download
         >

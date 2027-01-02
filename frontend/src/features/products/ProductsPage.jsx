@@ -1,17 +1,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   EyeOff,
   LayoutGrid,
   Loader2,
   Pencil,
   RefreshCw,
   Search,
+  Save,
   Trash2,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
-import { createProduct, deleteProduct, getProducts, updateProduct } from '../../api/products';
+import {
+  createProduct,
+  deleteProduct,
+  getCategoryOrder,
+  getProducts,
+  updateCategoryOrder,
+  updateProduct,
+} from '../../api/products';
 import { getOwners } from '../../api/reports';
 import ErrorMessage from '../../components/ErrorMessage';
 import { useAction } from '../../hooks/useAction';
@@ -48,9 +58,9 @@ function EditProductModal({ product, owners, categories, onSave, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-product-title"
-      className="fixed inset-0 z-[100] grid animate-cm-fade-in place-items-center bg-[#0f1a14]/50 p-4 font-sans backdrop-blur-[4px]"
+      className="fixed inset-0 z-[100] grid animate-cm-fade-in place-items-center bg-[#1d0c0c]/50 p-4 font-sans backdrop-blur-[4px]"
     >
-      <section className="max-h-[90vh] w-full max-w-[500px] animate-cm-pop overflow-y-auto rounded-2xl border border-cm-line bg-white shadow-[0_24px_70px_rgba(15,30,21,0.28)]">
+      <section className="max-h-[90vh] w-full max-w-[500px] animate-cm-pop overflow-y-auto rounded-2xl border border-cm-line bg-white shadow-[0_24px_70px_rgba(31,14,14,0.28)]">
         <div className="flex items-start justify-between gap-4 border-b border-cm-line bg-cm-canvas/55 px-6 py-4">
           <div>
             <p className="m-0 text-[11px] font-extrabold uppercase tracking-[0.09em] text-cm-green">
@@ -90,11 +100,14 @@ function EditProductModal({ product, owners, categories, onSave, onClose }) {
 
 export default function ProductsPage() {
   const products = useFetch(getProducts, 'Could not load menu products');
+  const categoryOrderRequest = useFetch(getCategoryOrder, 'Could not load menu category order');
   const owners = useFetch(getOwners, 'Could not load owners');
   const action = useAction();
 
   const [editingProduct, setEditingProduct] = useState(null);
   const [busyId, setBusyId] = useState('');
+  const [categorySequence, setCategorySequence] = useState(null);
+  const [savingCategoryOrder, setSavingCategoryOrder] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [ownerFilter, setOwnerFilter] = useState('all');
@@ -107,6 +120,10 @@ export default function ProductsPage() {
     () => [...new Set(allProducts.map((item) => item.category).filter(Boolean))].sort(),
     [allProducts]
   );
+  const orderedCategories = useMemo(() => [
+    ...(categorySequence ?? categoryOrderRequest.data ?? []).filter((category) => categories.includes(category)),
+    ...categories.filter((category) => !(categorySequence ?? categoryOrderRequest.data ?? []).includes(category)),
+  ], [categories, categoryOrderRequest.data, categorySequence]);
 
   const stats = useMemo(() => {
     const activeCount = allProducts.filter((item) => item.active).length;
@@ -150,6 +167,28 @@ export default function ProductsPage() {
     setCategoryFilter('all');
     setOwnerFilter('all');
     setStatusFilter('all');
+  };
+
+  const moveCategory = (index, offset) => {
+    const targetIndex = index + offset;
+    if (targetIndex < 0 || targetIndex >= orderedCategories.length) return;
+    const nextOrder = [...orderedCategories];
+    [nextOrder[index], nextOrder[targetIndex]] = [nextOrder[targetIndex], nextOrder[index]];
+    setCategorySequence(nextOrder);
+  };
+
+  const savedOrderMatches = categoryOrderRequest.data
+    && orderedCategories.length === categoryOrderRequest.data.length
+    && orderedCategories.every((category, index) => category === categoryOrderRequest.data[index]);
+
+  const saveCategoryOrder = async () => {
+    setSavingCategoryOrder(true);
+    const succeeded = await action.run(
+      () => updateCategoryOrder(orderedCategories),
+      'Could not save category order'
+    );
+    if (succeeded) categoryOrderRequest.reload();
+    setSavingCategoryOrder(false);
   };
 
   const runAndReload = async (change, fallbackMessage, productId = '') => {
@@ -215,7 +254,7 @@ export default function ProductsPage() {
         <button
           type="button"
           onClick={() => products.reload()}
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cm-line bg-white px-3.5 text-[13px] font-bold text-cm-ink-soft shadow-[0_1px_2px_rgba(28,34,30,0.04)] transition hover:border-cm-line-strong hover:bg-cm-canvas hover:text-cm-forest"
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cm-line bg-white px-3.5 text-[13px] font-bold text-cm-ink-soft shadow-[0_1px_2px_rgba(43,19,19,0.04)] transition hover:border-cm-line-strong hover:bg-cm-canvas hover:text-cm-forest"
         >
           <RefreshCw size={14} className={products.loading ? 'animate-spin' : ''} />
           Refresh
@@ -237,7 +276,7 @@ export default function ProductsPage() {
         </div>
 
         <div className="flex items-center gap-3.5 rounded-2xl border border-cm-line bg-white px-4 py-3.5 shadow-cm-card">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#ddf2e5] text-[#186237]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#ece3e3] text-[#621819]">
             <CheckCircle2 size={18} />
           </span>
           <div>
@@ -249,7 +288,7 @@ export default function ProductsPage() {
         </div>
 
         <div className="flex items-center gap-3.5 rounded-2xl border border-cm-line bg-white px-4 py-3.5 shadow-cm-card">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fef3d4] text-[#825c0f]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#ede5e5] text-[#7e1315]">
             <EyeOff size={18} />
           </span>
           <div>
@@ -271,6 +310,65 @@ export default function ProductsPage() {
             </strong>
           </div>
         </div>
+      </section>
+
+      <section className="mb-5 rounded-2xl border border-cm-line bg-white p-5 shadow-cm-card">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="m-0 font-display text-[19px] font-bold text-cm-ink">Category display order</h2>
+            <p className="m-0 mt-1 text-[13px] text-cm-muted">
+              Move categories to set the order customers see on the menu.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={saveCategoryOrder}
+            disabled={categoryOrderRequest.loading || !orderedCategories.length || savingCategoryOrder || savedOrderMatches}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border-0 bg-cm-forest px-4 text-[13px] font-bold text-white transition hover:bg-cm-forest-mid disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {savingCategoryOrder ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+            Save order
+          </button>
+        </div>
+        {orderedCategories.length ? (
+          <ol className="m-0 grid list-none gap-2 p-0 sm:grid-cols-2 xl:grid-cols-3">
+            {orderedCategories.map((category, index) => (
+              <li
+                key={category}
+                className="flex min-h-12 items-center gap-3 rounded-xl border border-cm-line bg-cm-canvas/45 px-3 py-2"
+              >
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-cm-green-soft text-xs font-extrabold tabular-nums text-cm-forest">
+                  {index + 1}
+                </span>
+                <strong className="min-w-0 flex-1 truncate text-[13px] text-cm-ink">{category}</strong>
+                <div className="flex shrink-0 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => moveCategory(index, -1)}
+                    disabled={index === 0 || categoryOrderRequest.loading || savingCategoryOrder}
+                    aria-label={`Move ${category} up`}
+                    className="grid h-8 w-8 place-items-center rounded-lg border border-cm-line bg-white text-cm-ink-soft transition hover:border-cm-green hover:text-cm-forest disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronUp size={16} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveCategory(index, 1)}
+                    disabled={index === orderedCategories.length - 1 || categoryOrderRequest.loading || savingCategoryOrder}
+                    aria-label={`Move ${category} down`}
+                    className="grid h-8 w-8 place-items-center rounded-lg border border-cm-line bg-white text-cm-ink-soft transition hover:border-cm-green hover:text-cm-forest disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronDown size={16} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="m-0 rounded-xl bg-cm-canvas px-4 py-3 text-[13px] text-cm-muted">
+            Add products to create menu categories.
+          </p>
+        )}
       </section>
 
       {/* Main 2-column laptop workspace */}
@@ -311,7 +409,7 @@ export default function ProductsPage() {
                       onClick={() => setStatusFilter(key)}
                       className={`rounded-[9px] border-0 px-3 py-1.5 text-xs font-bold transition ${
                         active
-                          ? 'bg-cm-forest text-[#fffdf8] shadow-[0_2px_6px_rgba(21,62,45,0.2)]'
+                          ? 'bg-cm-forest text-[#fffdf8] shadow-[0_2px_6px_rgba(62,21,22,0.2)]'
                           : 'bg-transparent text-cm-ink-soft hover:text-cm-forest'
                       }`}
                     >
@@ -331,14 +429,14 @@ export default function ProductsPage() {
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search items, category, or owner…"
                   aria-label="Search products"
-                  className="min-h-10 w-full rounded-xl border border-cm-line bg-cm-canvas/45 pl-9 pr-8 text-[13.5px] font-medium text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#9c968a] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(35,99,71,0.11)]"
+                  className="min-h-10 w-full rounded-xl border border-cm-line bg-cm-canvas/45 pl-9 pr-8 text-[13.5px] font-medium text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#be6869] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(99,35,36,0.11)]"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2 grid h-6 w-6 place-items-center rounded-full border-0 bg-cm-surface-warm text-cm-ink-soft hover:bg-[#e5ded1]"
+                    className="absolute right-2 grid h-6 w-6 place-items-center rounded-full border-0 bg-cm-surface-warm text-cm-ink-soft hover:bg-[#e1d5d5]"
                   >
                     <X size={13} />
                   </button>
@@ -381,7 +479,7 @@ export default function ProductsPage() {
               )}
             </div>
 
-            <ErrorMessage>{action.error || products.error || owners.error}</ErrorMessage>
+            <ErrorMessage>{action.error || categoryOrderRequest.error || products.error || owners.error}</ErrorMessage>
           </div>
 
           {/* Product Table */}
@@ -519,8 +617,8 @@ export default function ProductsPage() {
                             }
                             className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-bold transition ${
                               product.active
-                                ? 'border-[#bfe3cb] bg-[#e1f4e8] text-[#186237] hover:bg-[#d2edd9]'
-                                : 'border-[#ecd7a4] bg-[#fef3d4] text-[#825c0f] hover:bg-[#fae8b8]'
+                                ? 'border-[#e3bfc0] bg-[#eee7e7] text-[#621819] hover:bg-[#e5dada]'
+                                : 'border-[#e4adae] bg-[#ede5e5] text-[#7e1315] hover:bg-[#e0d2d2]'
                             }`}
                           >
                             {isBusy ? (
@@ -528,7 +626,7 @@ export default function ProductsPage() {
                             ) : (
                               <span
                                 className={`h-1.5 w-1.5 rounded-full ${
-                                  product.active ? 'bg-[#1f8a4c]' : 'bg-[#c58e20]'
+                                  product.active ? 'bg-[#8a1f21]' : 'bg-[#c52023]'
                                 }`}
                               />
                             )}
@@ -554,7 +652,7 @@ export default function ProductsPage() {
                               onClick={() => removeProduct(product)}
                               aria-label={`Delete ${product.name}`}
                               title={`Delete ${product.name}`}
-                              className="grid h-8 w-8 place-items-center rounded-lg border border-cm-line bg-white text-[#a93b32] transition hover:border-[#e6bab5] hover:bg-[#fff1ee]"
+                              className="grid h-8 w-8 place-items-center rounded-lg border border-cm-line bg-white text-[#a93234] transition hover:border-[#e6b5b6] hover:bg-[#f8f5f5]"
                             >
                               <Trash2 size={14} />
                             </button>

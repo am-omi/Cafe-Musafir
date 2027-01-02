@@ -12,6 +12,14 @@ export async function listAllProducts(_req, res) {
   res.json(await productService.listAllProducts());
 }
 
+export async function getCategoryOrder(_req, res) {
+  res.json(await productService.getCategoryOrder());
+}
+
+export async function updateCategoryOrder(req, res) {
+  res.json(await productService.updateCategoryOrder(req.body?.categories));
+}
+
 export async function createProduct(req, res) {
   res.status(201).json(await productService.createProduct(req.body));
 }

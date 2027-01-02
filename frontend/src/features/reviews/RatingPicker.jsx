@@ -14,10 +14,10 @@ export default function RatingPicker({ rating, onChange }) {
     <fieldset className="m-0 mb-5 border-0 p-0">
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <legend className="text-[13.5px] font-bold text-cm-ink">
-          Your rating <span className="text-[#b5473e]" aria-hidden="true">*</span>
+          Your rating <span className="text-[#b53e40]" aria-hidden="true">*</span>
         </legend>
         {rating > 0 && (
-          <span className="rounded-full bg-[#fef3d4] px-2.5 py-0.5 text-xs font-bold text-[#825c0f]">
+          <span className="rounded-full bg-[#ede5e5] px-2.5 py-0.5 text-xs font-bold text-[#7e1315]">
             {LABELS[rating]}
           </span>
         )}
@@ -35,8 +35,8 @@ export default function RatingPicker({ rating, onChange }) {
               onClick={() => onChange(value)}
               className={`grid h-12 w-12 place-items-center rounded-xl border-0 transition duration-150 active:scale-90 sm:h-11 sm:w-11 ${
                 active
-                  ? 'bg-[#fff4d6] text-[#c78b24] shadow-[0_2px_8px_rgba(199,139,36,0.2)]'
-                  : 'bg-transparent text-[#c8c0b1] hover:bg-white hover:text-[#d4a346]'
+                  ? 'bg-[#eee7e7] text-[#c72427] shadow-[0_2px_8px_rgba(199,36,39,0.2)]'
+                  : 'bg-transparent text-[#cdacad] hover:bg-white hover:text-[#d44648]'
               }`}
             >
               <Star

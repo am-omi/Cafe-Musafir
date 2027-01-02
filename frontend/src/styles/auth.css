@@ -2,7 +2,7 @@
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 50% 0, #e7f0e9, transparent 38%), var(--cream);
+  background: radial-gradient(circle at 50% 0, #efe8e8, transparent 38%), var(--cream);
 }
 
 .login-card {
@@ -31,7 +31,7 @@
   display: grid;
   margin: 13px 0;
   gap: 8px;
-  color: #46534a;
+  color: #6b2e2f;
   font-size: 13px;
   font-weight: 600;
 }
@@ -40,7 +40,7 @@
   width: 100%;
   outline: none;
   min-height: 42px;
-  border: 1px solid #d8e1da;
+  border: 1px solid #e3d6d6;
   border-radius: 8px;
   background: white;
   padding: 10px 12px;
@@ -54,8 +54,8 @@
 
 .login-card input:focus {
   outline: none;
-  border-color: #6c9b7e;
-  box-shadow: 0 0 0 3px rgba(35, 99, 71, 0.1);
+  border-color: #b55254;
+  box-shadow: 0 0 0 3px rgba(99,35,36,0.1);
 }
 
 @media (max-width: 720px) {

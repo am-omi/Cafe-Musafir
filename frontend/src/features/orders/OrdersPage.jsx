@@ -222,10 +222,10 @@ export default function OrdersPage() {
           key={toast.id}
           role="status"
           aria-live="polite"
-          className={`fixed bottom-5 right-5 z-[90] flex animate-cm-pop items-center gap-2.5 rounded-2xl border px-4 py-3 text-[13px] font-bold shadow-[0_14px_38px_rgba(21,62,45,0.22)] ${
+          className={`fixed bottom-5 right-5 z-[90] flex animate-cm-pop items-center gap-2.5 rounded-2xl border px-4 py-3 text-[13px] font-bold shadow-[0_14px_38px_rgba(62,21,22,0.22)] ${
             toast.tone === 'new'
               ? 'border-cm-gold bg-cm-forest text-[#fffdf8]'
-              : 'border-[#bfe3cb] bg-white text-[#186237]'
+              : 'border-[#e3bfc0] bg-white text-[#621819]'
           }`}
         >
           {toast.tone === 'new' ? (
@@ -267,7 +267,7 @@ export default function OrdersPage() {
             title={chimeEnabled ? 'Mute new-order chime' : 'Turn on new-order chime'}
             className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-[12.5px] font-bold transition ${
               chimeEnabled
-                ? 'border-[#bfe3cb] bg-cm-green-soft/80 text-cm-forest hover:bg-cm-green-soft'
+                ? 'border-[#e3bfc0] bg-cm-green-soft/80 text-cm-forest hover:bg-cm-green-soft'
                 : 'border-cm-line bg-white text-cm-muted hover:bg-cm-canvas'
             }`}
           >
@@ -278,13 +278,13 @@ export default function OrdersPage() {
           <span
             className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-[12.5px] font-bold ${
               socketConnected
-                ? 'border-[#bfe3cb] bg-[#e1f4e8] text-[#186237]'
+                ? 'border-[#e3bfc0] bg-[#eee7e7] text-[#621819]'
                 : 'border-cm-line bg-white text-cm-muted'
             }`}
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                socketConnected ? 'bg-[#1f8a4c]' : 'bg-[#b5afa2]'
+                socketConnected ? 'bg-[#8a1f21]' : 'bg-[#c09798]'
               }`}
             />
             {socketConnected ? 'Live' : 'Reconnecting'}
@@ -293,7 +293,7 @@ export default function OrdersPage() {
           <button
             type="button"
             onClick={reload}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cm-line bg-white px-3.5 text-[13px] font-bold text-cm-ink-soft shadow-[0_1px_2px_rgba(28,34,30,0.04)] transition hover:border-cm-line-strong hover:bg-cm-canvas hover:text-cm-forest"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cm-line bg-white px-3.5 text-[13px] font-bold text-cm-ink-soft shadow-[0_1px_2px_rgba(43,19,19,0.04)] transition hover:border-cm-line-strong hover:bg-cm-canvas hover:text-cm-forest"
           >
             <RefreshCw size={14} className={orders.loading ? 'animate-spin' : ''} />
             Refresh
@@ -325,10 +325,10 @@ export default function OrdersPage() {
           type="button"
           onClick={() => applyFilters({ status: filters.status === 'pending' ? '' : 'pending' })}
           className={`flex items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
-            filters.status === 'pending' ? 'border-[#f59e0b] ring-1 ring-[#f59e0b]/25' : 'border-cm-line'
+            filters.status === 'pending' ? 'border-[#de2225] ring-1 ring-[#de2225]/25' : 'border-cm-line'
           }`}
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fef3d4] text-[#9a3412]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#ede5e5] text-[#961618]">
             <Flame size={18} />
           </span>
           <div>
@@ -343,10 +343,10 @@ export default function OrdersPage() {
           type="button"
           onClick={() => applyFilters({ status: filters.status === 'delivered' ? '' : 'delivered' })}
           className={`flex items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
-            filters.status === 'delivered' ? 'border-[#1f8a4c] ring-1 ring-[#1f8a4c]/25' : 'border-cm-line'
+            filters.status === 'delivered' ? 'border-[#8a1f21] ring-1 ring-[#8a1f21]/25' : 'border-cm-line'
           }`}
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#ddf2e5] text-[#186237]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#ece3e3] text-[#621819]">
             <CheckCircle2 size={18} />
           </span>
           <div>
@@ -362,7 +362,7 @@ export default function OrdersPage() {
           onClick={() => applyFilters({ view: 'active', status: '' })}
           className="flex items-center gap-3.5 rounded-2xl border border-cm-line bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover"
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#fff1ee] text-[#9b2e26]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f8f5f5] text-[#9b2628]">
             <WalletCards size={18} />
           </span>
           <div>
@@ -392,7 +392,7 @@ export default function OrdersPage() {
                   onClick={() => applyFilters({ view: value })}
                   className={`rounded-[9px] border-0 px-3 py-1.5 text-[12.5px] font-bold transition ${
                     active
-                      ? 'bg-cm-forest text-[#fffdf8] shadow-[0_2px_6px_rgba(21,62,45,0.2)]'
+                      ? 'bg-cm-forest text-[#fffdf8] shadow-[0_2px_6px_rgba(62,21,22,0.2)]'
                       : 'bg-transparent text-cm-ink-soft hover:text-cm-forest'
                   }`}
                 >
@@ -423,7 +423,7 @@ export default function OrdersPage() {
               }}
               placeholder="Search token (e.g. 102) and press Enter…"
               aria-label="Search token"
-              className="min-h-10 w-full rounded-xl border border-cm-line bg-cm-canvas/45 pl-9 pr-8 text-[13.5px] font-medium text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#9c968a] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(35,99,71,0.11)]"
+              className="min-h-10 w-full rounded-xl border border-cm-line bg-cm-canvas/45 pl-9 pr-8 text-[13.5px] font-medium text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#be6869] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(99,35,36,0.11)]"
             />
             {search && (
               <button
@@ -433,7 +433,7 @@ export default function OrdersPage() {
                   setFilters((current) => ({ ...current, search: '' }));
                 }}
                 aria-label="Clear search"
-                className="absolute right-2 grid h-6 w-6 place-items-center rounded-full border-0 bg-cm-surface-warm text-cm-ink-soft hover:bg-[#e5ded1]"
+                className="absolute right-2 grid h-6 w-6 place-items-center rounded-full border-0 bg-cm-surface-warm text-cm-ink-soft hover:bg-[#e1d5d5]"
               >
                 <X size={13} />
               </button>

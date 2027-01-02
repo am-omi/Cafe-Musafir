@@ -12,12 +12,14 @@ export function projectOwnerOrder(order, ownerId) {
   const ownerKey = String(ownerId);
   const items = order.items
     .filter((item) => String(item.owner) === ownerKey)
-    .map(({ product, name, quantity, subtotal, status }) => ({
-      product: String(product),
-      name,
-      quantity,
-      subtotal,
-      status: status || 'pending'
+    .map((item) => ({
+      product: String(item.product),
+      name: item.name,
+      quantity: item.quantity,
+      subtotal: item.subtotal,
+      status: item.status || 'pending',
+      batchId: item.batchId,
+      addedAt: item.addedAt || order.createdAt
     }));
   const breakdown = order.ownerBreakdown?.find((item) => String(item.owner) === ownerKey);
   const sales = breakdown?.sales ?? items
@@ -94,7 +96,50 @@ export async function getOwnerDashboard(ownerId, search = '') {
       { $match: { 'items.owner': owner._id } },
       { $group: { _id: { $ifNull: ['$items.status', 'pending'] }, count: { $sum: 1 } } }
     ]),
-    Order.find(orderFilter).sort({ createdAt: -1 }).limit(RECENT_ORDER_LIMIT).lean()
+    Order.aggregate([
+      { $match: orderFilter },
+      { $addFields: {
+        _ownerUnservedItems: {
+          $filter: {
+            input: '$items',
+            as: 'item',
+            cond: {
+              $and: [
+                { $eq: ['$$item.owner', owner._id] },
+                {
+                  $not: [{
+                    $in: [
+                      { $ifNull: ['$$item.status', 'pending'] },
+                      ['delivered', 'cancelled']
+                    ]
+                  }]
+                }
+              ]
+            }
+          }
+        }
+      } },
+      { $addFields: {
+        _ownerHasUnserved: { $cond: [{ $gt: [{ $size: '$_ownerUnservedItems' }, 0] }, 1, 0] },
+        _ownerOldestUnservedAt: {
+          $min: {
+            $map: {
+              input: '$_ownerUnservedItems',
+              as: 'item',
+              in: { $ifNull: ['$$item.addedAt', '$createdAt'] }
+            }
+          }
+        }
+      } },
+      { $sort: {
+        _ownerHasUnserved: -1,
+        _ownerOldestUnservedAt: 1,
+        lastItemAddedAt: -1,
+        createdAt: -1
+      } },
+      { $limit: RECENT_ORDER_LIMIT },
+      { $project: { _ownerUnservedItems: 0, _ownerHasUnserved: 0, _ownerOldestUnservedAt: 0 } }
+    ])
   ]);
 
   return {

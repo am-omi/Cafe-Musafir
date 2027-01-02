@@ -9,7 +9,7 @@ export default function CartBar({ items, disabled, isAddition, onSubmit }) {
   return (
     <aside
       aria-label="Your order tray"
-      className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-30 flex w-[min(680px,calc(100%-24px))] -translate-x-1/2 animate-cm-slide-up items-center justify-between gap-3 rounded-2xl border border-white/15 bg-gradient-to-br from-[#133928] to-[#1d513a] p-2 pl-3 font-sans text-[#fffdf8] shadow-cm-dock min-[421px]:rounded-[18px] min-[421px]:p-2.5 min-[421px]:pl-3.5"
+      className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-30 flex w-[min(680px,calc(100%-24px))] -translate-x-1/2 animate-cm-slide-up items-center justify-between gap-3 rounded-2xl border border-white/15 bg-gradient-to-br from-[#391314] to-[#511d1e] p-2 pl-3 font-sans text-[#fffdf8] shadow-cm-dock min-[421px]:rounded-[18px] min-[421px]:p-2.5 min-[421px]:pl-3.5"
     >
       <div className="flex min-w-0 items-center gap-[11px]">
         <div

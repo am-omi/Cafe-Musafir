@@ -15,29 +15,29 @@ import OrderNotes from '../../components/OrderNotes';
 
 const STATUS_STYLE = {
   pending: {
-    stripe: 'bg-[#d4971c]',
-    border: 'border-[#ebdcb7]',
-    badge: 'bg-[#fef3d4] text-[#825c0f] border-[#ecd7a4]',
+    stripe: 'bg-[#d11f22]',
+    border: 'border-[#e8babb]',
+    badge: 'bg-[#ede5e5] text-[#7e1315] border-[#e4adae]',
   },
   preparing: {
-    stripe: 'bg-[#e07a1a]',
-    border: 'border-[#f3d1ad]',
-    badge: 'bg-[#ffedd5] text-[#9a3412] border-[#fed7aa]',
+    stripe: 'bg-[#da2023]',
+    border: 'border-[#e8b8b9]',
+    badge: 'bg-[#eee6e6] text-[#961618] border-[#eabebf]',
   },
   ready: {
-    stripe: 'bg-[#1f8a4c]',
-    border: 'border-[#b4dfc4] ring-1 ring-[#1f8a4c]/15',
-    badge: 'bg-[#ddf2e5] text-[#186237] border-[#bfe3cb]',
+    stripe: 'bg-[#8a1f21]',
+    border: 'border-[#dfb4b5] ring-1 ring-[#8a1f21]/15',
+    badge: 'bg-[#ece3e3] text-[#621819] border-[#e3bfc0]',
   },
   delivered: {
     stripe: 'bg-cm-forest',
     border: 'border-cm-line',
-    badge: 'bg-cm-green-soft text-cm-forest border-[#b7d7c3]',
+    badge: 'bg-cm-green-soft text-cm-forest border-[#d7b7b8]',
   },
   cancelled: {
-    stripe: 'bg-[#b5473e]',
+    stripe: 'bg-[#b53e40]',
     border: 'border-cm-line',
-    badge: 'bg-[#fde9e6] text-[#9b2e26] border-[#f2c4be]',
+    badge: 'bg-[#f4efef] text-[#9b2628] border-[#dfd1d1]',
   },
 };
 
@@ -61,29 +61,29 @@ function getOrderAge(createdAt, now) {
 }
 
 const AGE_BADGE = {
-  fresh: 'bg-[#e9f7ee] text-[#186237]',
+  fresh: 'bg-[#f3eded] text-[#621819]',
   normal: 'bg-cm-canvas text-cm-muted',
-  warm: 'bg-[#fef3d4] text-[#825c0f]',
-  urgent: 'bg-[#fde9e6] text-[#9b2e26] font-bold',
+  warm: 'bg-[#ede5e5] text-[#7e1315]',
+  urgent: 'bg-[#f4efef] text-[#9b2628] font-bold',
 };
 
 function PaymentBadge({ order }) {
   if (order.paymentStatus === 'paid') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-[#bfe3cb] bg-[#ddf2e5] px-2 py-0.5 text-[11px] font-bold text-[#186237]">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#e3bfc0] bg-[#ece3e3] px-2 py-0.5 text-[11px] font-bold text-[#621819]">
         Paid
       </span>
     );
   }
   if (order.paymentStatus === 'partially_paid') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-[#ecd7a4] bg-[#fef3d4] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#825c0f]">
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#e4adae] bg-[#ede5e5] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[#7e1315]">
         {formatMoney(order.paidAmount)} paid
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-[#f2c4be] bg-[#fff1ee] px-2 py-0.5 text-[11px] font-bold text-[#9b2e26]">
+    <span className="inline-flex items-center gap-1 rounded-full border border-[#dfd1d1] bg-[#f8f5f5] px-2 py-0.5 text-[11px] font-bold text-[#9b2628]">
       Unpaid
     </span>
   );
@@ -139,7 +139,7 @@ export default function OrderCard({
             >
               <span>Token No. {order.tokenNumber}</span>
               {copied ? (
-                <Check size={13} className="text-[#1f8a4c]" />
+                <Check size={13} className="text-[#8a1f21]" />
               ) : (
                 <Copy size={12} className="opacity-0 transition group-hover:opacity-60" />
               )}
@@ -149,7 +149,7 @@ export default function OrderCard({
               {order.tableName || (order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in')}
             </span>
             {order.orderType === 'proxy' && (
-              <span className="rounded-full border border-[#e6cb8e] bg-[#fff7e2] px-2 py-0.5 text-[11px] font-bold text-[#6e501f]">
+              <span className="rounded-full border border-[#dc9899] bg-[#f3eeee] px-2 py-0.5 text-[11px] font-bold text-[#6e1f20]">
                 Proxy
               </span>
             )}
@@ -209,7 +209,7 @@ export default function OrderCard({
                   type="button"
                   onClick={() => onCancelItem(order, item)}
                   aria-label={`Cancel ${item.name}`}
-                  className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-lg border border-[#edc7c2] bg-[#fff6f4] px-2 text-[10px] font-bold text-[#9b2e26] transition hover:bg-[#fde9e6]"
+                  className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-lg border border-[#dfd0d0] bg-[#faf9f9] px-2 text-[10px] font-bold text-[#9b2628] transition hover:bg-[#f4efef]"
                 >
                   <XCircle size={12} />
                   Cancel
@@ -232,7 +232,7 @@ export default function OrderCard({
             </strong>
           </div>
           {order.remainingAmount > 0 && order.status !== 'cancelled' && (
-            <span className="rounded-full bg-[#fff1ee] px-2.5 py-0.5 text-[11.5px] font-bold tabular-nums text-[#9b2e26]">
+            <span className="rounded-full bg-[#f8f5f5] px-2.5 py-0.5 text-[11.5px] font-bold tabular-nums text-[#9b2628]">
               Due {formatMoney(order.remainingAmount)}
             </span>
           )}
@@ -262,7 +262,7 @@ export default function OrderCard({
                 <button
                   type="button"
                   onClick={() => onMarkPaid(order)}
-                  className="inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-0 bg-gradient-to-br from-cm-forest to-cm-green px-3 text-[12.5px] font-bold text-[#fffdf8] shadow-[0_3px_10px_rgba(21,62,45,0.18)] transition hover:brightness-105 active:scale-[0.98]"
+                  className="inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border-0 bg-gradient-to-br from-cm-forest to-cm-green px-3 text-[12.5px] font-bold text-[#fffdf8] shadow-[0_3px_10px_rgba(62,21,22,0.18)] transition hover:brightness-105 active:scale-[0.98]"
                 >
                   <CheckCircle2 size={14} />
                   Mark paid

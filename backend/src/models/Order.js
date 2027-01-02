@@ -18,6 +18,8 @@ const orderItemSchema = new Schema({
   quantity: { type: Number, required: true, min: 1 },
   owner: { type: Schema.Types.ObjectId, ref: 'Owner', required: true },
   ownerName: { type: String, required: true },
+  batchId: { type: String },
+  addedAt: { type: Date },
   status: { type: String, enum: ORDER_ITEM_STATUSES, default: 'pending' },
   subtotal: { type: Number, required: true, min: 0 }
 }, { _id: false });
@@ -44,6 +46,7 @@ const orderSchema = new Schema({
   table: { type: Schema.Types.ObjectId, ref: 'Table', index: true },
   tableName: { type: String },
   tableNumber: { type: String },
+  lastItemAddedAt: Date,
   items: { type: [orderItemSchema], required: true, validate: (items) => items.length > 0 },
   notes: { type: [orderNoteSchema], default: [] },
   ownerBreakdown: { type: [ownerBreakdownSchema], default: [] },

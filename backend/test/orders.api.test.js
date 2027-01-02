@@ -238,7 +238,7 @@ test('only admins can cancel one unpaid food item with correct bill totals', asy
   assert.equal(adminCancel.status, 200);
   assert.equal(adminCancel.data.status, 'pending');
   assert.equal(adminCancel.data.totalAmount, 40);
-  assert.equal(adminCancel.data.orderStatus, 'active');
+  assert.equal(adminCancel.data.orderStatus, 'open');
   assert.equal(adminCancel.data.paymentStatus, 'unpaid');
   assert.equal(adminCancel.data.ownerBreakdown.length, 1);
   assert.equal(adminCancel.data.ownerBreakdown[0].sales, 40);
@@ -252,7 +252,7 @@ test('dashboards and reports agree on totals and exclude cancelled orders', asyn
   assert.ok(stats.totalOrders > 0);
   assert.equal(stats.cancelled, 0);
   assert.equal(stats.pending, stats.totalOrders);
-  assert.equal(stats.totalSales, stats.totalOrders * 90);
+  assert.equal(stats.totalSales, stats.totalOrders * 90 - 50);
   assert.equal(stats.paidAmount, 90);
   assert.equal(stats.unpaidAmount, stats.totalSales - 90);
   assert.ok(dashboard.recentOrders.length <= 8);
@@ -267,7 +267,7 @@ test('dashboards and reports agree on totals and exclude cancelled orders', asyn
   assert.equal(ownerRow.sales, stats.totalOrders * 40);
   assert.equal(ownerDashboard.earnings.sales, ownerRow.sales);
   assert.ok(ownerDashboard.orders.every(({ tableName }) => tableName === 'Table 01'));
-  assert.equal(ownerDashboard.orderCounts.cancelled || 0, 1);
+  assert.equal(ownerDashboard.orderCounts.cancelled || 0, 0);
   assert.equal(ownerReport.summary.sales, ownerRow.sales);
   assert.equal(ownerReport.summary.orders, stats.totalOrders);
   assert.ok(ownerReport.orders.every(({ items }) => items.every(({ name }) => name === 'Tea')));
@@ -309,8 +309,8 @@ test('admins can add requested items and owners can search their own orders and 
   });
   assert.equal(added.status, 200);
   assert.equal(added.data.totalAmount, 110);
-  assert.equal(added.data.items.find(({ name }) => name === 'Tea').quantity, 3);
-  assert.equal(added.data.items.find(({ name }) => name === 'Tea').status, 'pending');
+  assert.deepEqual(added.data.items.filter(({ name }) => name === 'Tea').map(({ quantity }) => quantity), [2, 1]);
+  assert.ok(added.data.items.filter(({ name }) => name === 'Tea').every(({ status }) => status === 'pending'));
 
   const search = await app.request('GET', `/api/owner/dashboard?search=${order.tokenNumber}`, { token: ownerToken });
   assert.ok(search.data.orders.some(({ id }) => id === order._id));
@@ -348,4 +348,23 @@ test('admins can set the order customers see products in', async () => {
   const products = await app.request('GET', '/api/products');
   assert.deepEqual(products.data.map(({ name }) => name), ['Fuska', 'Tea']);
   assert.equal((await admin('PATCH', `/api/products/${app.fixtures.tea._id}`, { menuOrder: -1 })).status, 400);
+});
+
+test('admins can set the category order customers see on the menu', async () => {
+  const saved = await admin('PUT', '/api/admin/menu/category-order', { categories: ['Snacks', 'Drinks'] });
+  assert.deepEqual(saved.data, ['Snacks', 'Drinks']);
+  const publicProducts = await app.request('GET', '/api/products');
+  assert.deepEqual([...new Set(publicProducts.data.map(({ category }) => category))], ['Snacks', 'Drinks']);
+  const tableMenu = await app.request('GET', '/api/menu/table-test-01');
+  assert.deepEqual([...new Set(tableMenu.data.products.map(({ category }) => category))], ['Snacks', 'Drinks']);
+
+  assert.equal((await admin('PUT', '/api/admin/menu/category-order', {
+    categories: ['Snacks', 'Snacks']
+  })).status, 400);
+  assert.equal((await admin('PUT', '/api/admin/menu/category-order', {
+    categories: ['Snacks']
+  })).status, 400);
+  assert.equal((await app.request('PUT', '/api/admin/menu/category-order', {
+    body: { categories: ['Drinks', 'Snacks'] }
+  })).status, 401);
 });

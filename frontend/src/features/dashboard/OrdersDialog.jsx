@@ -6,11 +6,11 @@ import { useFetch } from '../../hooks/useFetch';
 import { formatMoney, formatTime } from '../../utils/format';
 
 const STATUS_BADGE = {
-  pending: 'border-[#ecd7a4] bg-[#fef3d4] text-[#825c0f]',
-  preparing: 'border-[#fed7aa] bg-[#ffedd5] text-[#9a3412]',
-  ready: 'border-[#bfe3cb] bg-[#ddf2e5] text-[#186237]',
-  delivered: 'border-[#b7d7c3] bg-cm-green-soft text-cm-forest',
-  cancelled: 'border-[#f2c4be] bg-[#fde9e6] text-[#9b2e26]',
+  pending: 'border-[#e4adae] bg-[#ede5e5] text-[#7e1315]',
+  preparing: 'border-[#eabebf] bg-[#eee6e6] text-[#961618]',
+  ready: 'border-[#e3bfc0] bg-[#ece3e3] text-[#621819]',
+  delivered: 'border-[#d7b7b8] bg-cm-green-soft text-cm-forest',
+  cancelled: 'border-[#dfd1d1] bg-[#f4efef] text-[#9b2628]',
 };
 
 export default function OrdersDialog({ title, filters, onClose }) {
@@ -38,9 +38,9 @@ export default function OrdersDialog({ title, filters, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="orders-dialog-title"
-      className="fixed inset-0 z-[100] grid animate-cm-fade-in place-items-center bg-[#0f1a14]/50 p-4 font-sans backdrop-blur-[4px]"
+      className="fixed inset-0 z-[100] grid animate-cm-fade-in place-items-center bg-[#1d0c0c]/50 p-4 font-sans backdrop-blur-[4px]"
     >
-      <section className="flex max-h-[84vh] w-full max-w-[820px] animate-cm-pop flex-col overflow-hidden rounded-2xl border border-cm-line bg-white shadow-[0_24px_70px_rgba(15,30,21,0.28)]">
+      <section className="flex max-h-[84vh] w-full max-w-[820px] animate-cm-pop flex-col overflow-hidden rounded-2xl border border-cm-line bg-white shadow-[0_24px_70px_rgba(31,14,14,0.28)]">
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-cm-line bg-cm-canvas/55 px-6 py-4">
           <div>
             <p className="m-0 text-[11px] font-extrabold uppercase tracking-[0.1em] text-cm-green">

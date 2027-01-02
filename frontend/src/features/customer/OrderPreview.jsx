@@ -40,11 +40,11 @@ export default function OrderPreview({
       role="dialog"
       aria-modal="true"
       aria-labelledby="order-preview-title"
-      className="fixed inset-0 z-[100] flex animate-cm-fade-in items-end justify-center bg-[#0f1a14]/50 font-sans text-cm-ink backdrop-blur-[5px] sm:items-center sm:p-6"
+      className="fixed inset-0 z-[100] flex animate-cm-fade-in items-end justify-center bg-[#1d0c0c]/50 font-sans text-cm-ink backdrop-blur-[5px] sm:items-center sm:p-6"
     >
-      <div className="flex max-h-[88dvh] w-full max-w-[480px] animate-cm-sheet-up flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_-10px_48px_rgba(15,26,20,0.28)] sm:max-h-[84dvh] sm:animate-cm-pop sm:rounded-[22px] sm:shadow-[0_28px_72px_rgba(15,26,20,0.3)]">
+      <div className="flex max-h-[88dvh] w-full max-w-[480px] animate-cm-sheet-up flex-col overflow-hidden rounded-t-3xl bg-white shadow-[0_-10px_48px_rgba(29,12,12,0.28)] sm:max-h-[84dvh] sm:animate-cm-pop sm:rounded-[22px] sm:shadow-[0_28px_72px_rgba(29,12,12,0.3)]">
         <div
-          className="mx-auto mb-0.5 mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#d8d1c4] sm:hidden"
+          className="mx-auto mb-0.5 mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#dac2c2] sm:hidden"
           aria-hidden="true"
         />
         <header className="flex shrink-0 items-center justify-between border-b border-cm-line px-5 pb-3.5 pt-3 sm:pt-5">
@@ -77,7 +77,7 @@ export default function OrderPreview({
             return (
               <div
                 key={product._id}
-                className="grid grid-cols-[44px_1fr_auto] items-center gap-3 border-b border-[#f0ebe2] py-3 last:border-b-0"
+                className="grid grid-cols-[44px_1fr_auto] items-center gap-3 border-b border-[#ede5e5] py-3 last:border-b-0"
               >
                 <div
                   className={`grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-[11px] ${toneClass}`}
@@ -147,7 +147,7 @@ export default function OrderPreview({
           </label>
         </div>
 
-        <footer className="shrink-0 border-t border-cm-line bg-[#fbf9f5] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3.5 sm:pb-5">
+        <footer className="shrink-0 border-t border-cm-line bg-[#f9f7f7] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3.5 sm:pb-5">
           <div className="mb-1.5 flex items-baseline justify-between">
             <span className="text-[14.5px] font-semibold text-cm-ink-soft">Total amount</span>
             <strong className="text-2xl font-extrabold tabular-nums tracking-[-0.025em] text-cm-forest">
@@ -172,7 +172,7 @@ export default function OrderPreview({
               type="button"
               onClick={() => onConfirm(note)}
               disabled={submitting || items.length === 0}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[13px] border-0 bg-gradient-to-br from-cm-forest to-cm-green px-5 font-bold text-[#fffdf8] shadow-[0_6px_18px_rgba(21,62,45,0.24)] transition enabled:hover:brightness-105"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[13px] border-0 bg-gradient-to-br from-cm-forest to-cm-green px-5 font-bold text-[#fffdf8] shadow-[0_6px_18px_rgba(62,21,22,0.24)] transition enabled:hover:brightness-105"
             >
               {submitting ? (
                 <>

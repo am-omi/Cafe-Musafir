@@ -14,7 +14,7 @@ export default function MenuSkeleton({ subtitle = 'Freshly crafted menu' }) {
         </div>
       </header>
 
-      <section className="bg-gradient-to-br from-[#173f2e] to-[#20523c]">
+      <section className="bg-gradient-to-br from-[#3f1718] to-[#522021]">
         <div className="mx-auto flex max-w-[1180px] flex-col gap-2 px-4 pb-[22px] pt-5 sm:px-6 sm:pb-7 sm:pt-[26px]">
           <div className="cm-shimmer h-5 w-28 rounded-full opacity-35" />
           <div className="cm-shimmer h-[30px] w-[min(290px,75%)] rounded-lg opacity-35" />

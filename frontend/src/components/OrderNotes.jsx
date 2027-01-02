@@ -97,7 +97,7 @@ export default function OrderNotes({ notes = [], onSubmit, disabled = false, pre
     </form>
   );
   const errorMessage = error && (
-    <p className="m-0 mt-1.5 text-[11px] font-semibold text-[#9b2e26]" role="alert">{error}</p>
+    <p className="m-0 mt-1.5 text-[11px] font-semibold text-[#9b2628]" role="alert">{error}</p>
   );
 
   if (presentation === 'popup') {
@@ -127,9 +127,9 @@ export default function OrderNotes({ notes = [], onSubmit, disabled = false, pre
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) setOpen(false);
             }}
-            className="fixed inset-0 z-[110] grid animate-cm-fade-in place-items-center bg-[#0f1a14]/50 p-4 font-sans backdrop-blur-[4px]"
+            className="fixed inset-0 z-[110] grid animate-cm-fade-in place-items-center bg-[#1d0c0c]/50 p-4 font-sans backdrop-blur-[4px]"
           >
-            <section className="flex max-h-[85vh] w-full max-w-[500px] flex-col overflow-hidden rounded-2xl border border-cm-line bg-white shadow-[0_24px_70px_rgba(15,30,21,0.28)]">
+            <section className="flex max-h-[85vh] w-full max-w-[500px] flex-col overflow-hidden rounded-2xl border border-cm-line bg-white shadow-[0_24px_70px_rgba(31,14,14,0.28)]">
               <header className="flex items-center justify-between gap-3 border-b border-cm-line bg-cm-canvas/55 px-5 py-4">
                 <div>
                   <h2 id="order-notes-title" className="m-0 font-display text-lg font-bold text-cm-ink">Order notes</h2>

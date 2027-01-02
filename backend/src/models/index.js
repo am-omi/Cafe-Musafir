@@ -2,6 +2,7 @@ export { Admin } from './Admin.js';
 export { BusinessDay } from './BusinessDay.js';
 export { Counter } from './Counter.js';
 export { CustomerReview } from './CustomerReview.js';
+export { MenuSettings } from './MenuSettings.js';
 export { Notification } from './Notification.js';
 export { Order } from './Order.js';
 export { Owner } from './Owner.js';

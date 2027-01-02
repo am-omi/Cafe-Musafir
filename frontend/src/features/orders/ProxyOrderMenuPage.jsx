@@ -79,7 +79,7 @@ export default function ProxyOrderMenuPage() {
     return (
       <main className="grid min-h-dvh place-content-center justify-items-center gap-3.5 bg-cm-canvas px-5 py-7 text-center font-sans text-cm-ink">
         <Brand variant="customer" subtitle="Proxy order menu" />
-        <p className="m-0 max-w-[340px] font-semibold text-[#9b2e26]">{loadError}</p>
+        <p className="m-0 max-w-[340px] font-semibold text-[#9b2628]">{loadError}</p>
         <button
           type="button"
           onClick={() => {

@@ -28,15 +28,15 @@ function drawRoundedRect(ctx, x, y, width, height, radius) {
 
 function getStatusStyle(order) {
   if (order.paymentStatus === 'paid') {
-    return { label: 'PAID', bg: '#ddf2e5', fg: '#186237' };
+    return { label: 'PAID', bg: '#ece3e3', fg: '#621819' };
   }
   if (order.status === 'cancelled') {
-    return { label: 'CANCELLED', bg: '#fde9e6', fg: '#9b2e26' };
+    return { label: 'CANCELLED', bg: '#f4efef', fg: '#9b2628' };
   }
   if (order.paymentStatus === 'partially_paid') {
-    return { label: 'PARTIALLY PAID', bg: '#fef3d4', fg: '#825c0f' };
+    return { label: 'PARTIALLY PAID', bg: '#ede5e5', fg: '#7e1315' };
   }
-  return { label: 'UNPAID', bg: '#fef3d4', fg: '#825c0f' };
+  return { label: 'UNPAID', bg: '#ede5e5', fg: '#7e1315' };
 }
 
 function wrapText(ctx, text, maxWidth) {
@@ -108,7 +108,7 @@ export async function downloadOrderReceiptPng(order) {
   ctx.scale(scale, scale);
 
   // Canvas outer cream background
-  ctx.fillStyle = '#f8f5ef';
+  ctx.fillStyle = '#f6f1f1';
   ctx.fillRect(0, 0, width, height);
 
   // Receipt card surface
@@ -117,15 +117,15 @@ export async function downloadOrderReceiptPng(order) {
   ctx.fillStyle = '#ffffff';
   ctx.fill();
   ctx.lineWidth = 1;
-  ctx.strokeStyle = '#e5dfd3';
+  ctx.strokeStyle = '#e2d6d6';
   ctx.stroke();
   ctx.clip();
 
   // Top gradient accent strip
   const accent = ctx.createLinearGradient(cardX, 0, cardX + cardW, 0);
-  accent.addColorStop(0, '#153e2d');
-  accent.addColorStop(0.6, '#236347');
-  accent.addColorStop(1, '#e6b868');
+  accent.addColorStop(0, '#3e1516');
+  accent.addColorStop(0.6, '#632324');
+  accent.addColorStop(1, '#d37b7c');
   ctx.fillStyle = accent;
   ctx.fillRect(cardX, cardY, cardW, 6);
 
@@ -133,18 +133,18 @@ export async function downloadOrderReceiptPng(order) {
 
   // Brand title
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#153e2d';
+  ctx.fillStyle = '#3e1516';
   ctx.font = `700 22px ${fontDisplay}`;
   ctx.fillText('Cafe Musafir', width / 2, y);
   y += 18;
 
-  ctx.fillStyle = '#767166';
+  ctx.fillStyle = '#9a4243';
   ctx.font = `700 10px ${fontSans}`;
   ctx.fillText('ORDER RECEIPT', width / 2, y);
   y += 34;
 
   // Order token ID
-  ctx.fillStyle = '#153e2d';
+  ctx.fillStyle = '#3e1516';
   ctx.font = `700 30px ${fontDisplay}`;
   ctx.fillText(order.tokenNumber || 'ORDER', width / 2, y);
   y += 22;
@@ -162,7 +162,7 @@ export async function downloadOrderReceiptPng(order) {
   y += 34;
 
   // Table & Date metadata
-  ctx.fillStyle = '#767166';
+  ctx.fillStyle = '#9a4243';
   ctx.font = `600 12.5px ${fontSans}`;
   if (hasTable) {
     ctx.fillText(`Table ${order.tableNumber}`, width / 2, y);
@@ -177,7 +177,7 @@ export async function downloadOrderReceiptPng(order) {
   // Dashed divider helper
   const drawDashedLine = (lineY) => {
     ctx.save();
-    ctx.strokeStyle = '#d5ccbc';
+    ctx.strokeStyle = '#d6bbbb';
     ctx.lineWidth = 1;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
@@ -192,7 +192,7 @@ export async function downloadOrderReceiptPng(order) {
 
   // Column headers
   ctx.font = `700 10.5px ${fontSans}`;
-  ctx.fillStyle = '#767166';
+  ctx.fillStyle = '#9a4243';
   ctx.textAlign = 'left';
   ctx.fillText('ITEM', innerX, y);
   ctx.textAlign = 'right';
@@ -203,18 +203,18 @@ export async function downloadOrderReceiptPng(order) {
   for (const { item, lines, rowHeight } of itemLayouts) {
     const startY = y + 14;
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#1c221e';
+    ctx.fillStyle = '#2b1313';
     ctx.font = `600 14px ${fontSans}`;
     lines.forEach((line, idx) => {
       ctx.fillText(line, innerX, startY + idx * 18);
     });
 
-    ctx.fillStyle = '#767166';
+    ctx.fillStyle = '#9a4243';
     ctx.font = `500 11.5px ${fontSans}`;
     ctx.fillText(`${item.quantity} × ${formatMoney(item.price)}`, innerX, startY + lines.length * 18 - 1);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#153e2d';
+    ctx.fillStyle = '#3e1516';
     ctx.font = `700 14px ${fontSans}`;
     ctx.fillText(formatMoney(item.subtotal), innerX + innerW, startY);
 
@@ -227,19 +227,19 @@ export async function downloadOrderReceiptPng(order) {
 
   // Total row
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#4e4b44';
+  ctx.fillStyle = '#662c2d';
   ctx.font = `700 15px ${fontSans}`;
   ctx.fillText('Total', innerX, y);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#153e2d';
+  ctx.fillStyle = '#3e1516';
   ctx.font = `800 22px ${fontSans}`;
   ctx.fillText(formatMoney(order.totalAmount), innerX + innerW, y);
   y += 22;
 
   if (isUnpaid) {
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#825c0f';
+    ctx.fillStyle = '#7e1315';
     ctx.font = `600 12.5px ${fontSans}`;
     ctx.fillText('Balance due', innerX, y);
     ctx.textAlign = 'right';
@@ -249,7 +249,7 @@ export async function downloadOrderReceiptPng(order) {
 
   if (hasPaidDate) {
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#186237';
+    ctx.fillStyle = '#621819';
     ctx.font = `600 12px ${fontSans}`;
     ctx.fillText(
       `Paid on ${formatReceiptDate(order.paymentTimestamp || order.closedAt || order.updatedAt)}`,
@@ -263,13 +263,13 @@ export async function downloadOrderReceiptPng(order) {
 
   // Footer note box
   drawRoundedRect(ctx, innerX, y, innerW, 50, 12);
-  ctx.fillStyle = '#f8f5ef';
+  ctx.fillStyle = '#f6f1f1';
   ctx.fill();
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#4e4b44';
+  ctx.fillStyle = '#662c2d';
   ctx.font = `600 11.5px ${fontSans}`;
   ctx.fillText('Show this receipt or Order ID to staff when paying.', width / 2, y + 21);
-  ctx.fillStyle = '#767166';
+  ctx.fillStyle = '#9a4243';
   ctx.font = `500 11px ${fontSans}`;
   ctx.fillText('Thank you for visiting Cafe Musafir!', width / 2, y + 38);
 

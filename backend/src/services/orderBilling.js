@@ -12,7 +12,7 @@ function getPaymentStatus(paidAmount, remainingAmount) {
 export function mergeItems(items) {
   const lines = new Map();
   for (const item of items) {
-    const key = `${item.product}:${item.price}:${item.status || 'pending'}`;
+    const key = `${item.product}:${item.price}:${item.status || 'pending'}:${item.batchId || ''}`;
     const quantity = (lines.get(key)?.quantity || 0) + item.quantity;
     if (quantity > MAX_ITEM_QUANTITY) {
       throw new HttpError(400, `You can order at most ${MAX_ITEM_QUANTITY} of ${item.name}.`);

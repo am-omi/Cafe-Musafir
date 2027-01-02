@@ -27,7 +27,7 @@ export default function PublicReviewPage() {
   }, [reviews]);
 
   return (
-    <main className="min-h-dvh bg-[radial-gradient(circle_at_12%_0%,rgba(230,184,104,0.09),transparent_36%),var(--color-cm-canvas)] pb-[calc(52px+env(safe-area-inset-bottom))] font-sans text-cm-ink">
+    <main className="min-h-dvh bg-[radial-gradient(circle_at_12%_0%,rgba(211,123,124,0.09),transparent_36%),var(--color-cm-canvas)] pb-[calc(52px+env(safe-area-inset-bottom))] font-sans text-cm-ink">
       <header className="border-b border-cm-line bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[820px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Brand variant="customer" subtitle="Guest feedback" />
@@ -41,7 +41,7 @@ export default function PublicReviewPage() {
         </div>
       </header>
 
-      <section className="relative overflow-hidden bg-[radial-gradient(circle_at_88%_18%,rgba(230,184,104,0.22),transparent_40%),linear-gradient(135deg,#123626_0%,#1d513a_58%,#153e2d_100%)] text-cm-canvas">
+      <section className="relative overflow-hidden bg-[radial-gradient(circle_at_88%_18%,rgba(211,123,124,0.22),transparent_40%),linear-gradient(135deg,#4d0004_0%,#670001_58%,#4d0004_100%)] text-cm-canvas">
         <div className="cm-hero-dots pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
         <div className="relative z-10 mx-auto flex max-w-[820px] flex-col items-center gap-2 px-4 pb-8 pt-6 text-center sm:px-6 sm:pb-9 sm:pt-8">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-cm-gold-bright/30 bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-cm-gold-bright">
@@ -72,7 +72,7 @@ export default function PublicReviewPage() {
         <section className="relative z-10 rounded-[22px] border border-cm-line bg-white p-5 shadow-cm-card sm:p-7">
           {submitted ? (
             <div className="flex flex-col items-center py-4 text-center" role="status">
-              <div className="mb-3 grid h-16 w-16 place-items-center rounded-full bg-[#ddf2e5] text-[#186237]">
+              <div className="mb-3 grid h-16 w-16 place-items-center rounded-full bg-[#ece3e3] text-[#621819]">
                 <CheckCircle2 size={32} />
               </div>
               <h2 className="m-0 font-display text-2xl font-bold text-cm-forest">
@@ -85,7 +85,7 @@ export default function PublicReviewPage() {
               <div className="mt-6 flex w-full max-w-[340px] flex-col gap-2.5">
                 <Link
                   to="/"
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-gradient-to-br from-cm-forest to-cm-green px-4 font-bold text-[#fffdf8] no-underline shadow-[0_4px_14px_rgba(21,62,45,0.2)] transition hover:brightness-105"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-gradient-to-br from-cm-forest to-cm-green px-4 font-bold text-[#fffdf8] no-underline shadow-[0_4px_14px_rgba(62,21,22,0.2)] transition hover:brightness-105"
                 >
                   Back to menu
                 </Link>

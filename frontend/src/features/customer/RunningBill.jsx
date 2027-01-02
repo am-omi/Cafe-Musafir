@@ -46,21 +46,21 @@ function formatDateTime(dateString) {
 function StatusBadge({ order }) {
   if (order.paymentStatus === 'paid') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[#ddf2e5] px-2.5 py-0.5 text-[11.5px] font-bold text-[#186237]">
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#ece3e3] px-2.5 py-0.5 text-[11.5px] font-bold text-[#621819]">
         <CheckCircle size={13} /> Paid
       </span>
     );
   }
   if (order.status === 'cancelled') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[#fde9e6] px-2.5 py-0.5 text-[11.5px] font-bold text-[#9b2e26]">
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#f4efef] px-2.5 py-0.5 text-[11.5px] font-bold text-[#9b2628]">
         <XCircle size={13} /> Cancelled
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fef3d4] px-2.5 py-0.5 text-[11.5px] font-bold text-[#825c0f]">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#d4971c]" aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ede5e5] px-2.5 py-0.5 text-[11.5px] font-bold text-[#7e1315]">
+      <span className="h-1.5 w-1.5 rounded-full bg-[#d11f22]" aria-hidden="true" />
       Unpaid · {formatMoney(order.remainingAmount ?? order.totalAmount)}
     </span>
   );
@@ -97,7 +97,7 @@ function OrderProgress({ status }) {
                 <span
                   className={`relative z-10 grid h-5 w-5 place-items-center rounded-full border-2 text-[10px] transition ${
                     isCurrent
-                      ? 'border-cm-forest bg-cm-forest text-white shadow-[0_0_0_3px_rgba(35,99,71,0.18)]'
+                      ? 'border-cm-forest bg-cm-forest text-white shadow-[0_0_0_3px_rgba(99,35,36,0.18)]'
                       : isDone
                         ? 'border-cm-green bg-cm-green text-white'
                         : 'border-cm-line-strong bg-white text-transparent'
@@ -179,17 +179,17 @@ export default function RunningBill({ order, notification, onStartNewOrder, onAd
     >
       {visibleNotification && (
         <div
-          className="fixed left-1/2 top-[max(12px,env(safe-area-inset-top))] z-60 flex w-[min(500px,calc(100%-24px))] -translate-x-1/2 animate-cm-slide-down items-center gap-2.5 rounded-2xl border border-[#e6cb8e] bg-[#fff7e2] py-2.5 pl-3.5 pr-2 text-[13.5px] font-semibold text-[#5e441b] shadow-[0_12px_32px_rgba(74,52,25,0.18)]"
+          className="fixed left-1/2 top-[max(12px,env(safe-area-inset-top))] z-60 flex w-[min(500px,calc(100%-24px))] -translate-x-1/2 animate-cm-slide-down items-center gap-2.5 rounded-2xl border border-[#dc9899] bg-[#f3eeee] py-2.5 pl-3.5 pr-2 text-[13.5px] font-semibold text-[#5e1b1c] shadow-[0_12px_32px_rgba(74,25,26,0.18)]"
           role="status"
           aria-live="polite"
         >
-          <Bell size={17} className="shrink-0 text-[#b07d24]" />
+          <Bell size={17} className="shrink-0 text-[#b02426]" />
           <span className="flex-1 leading-snug">{visibleNotification}</span>
           <button
             type="button"
             onClick={() => setDismissedNote(notification)}
             aria-label="Dismiss notification"
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-0 bg-[#f4e4bd]/70 text-[#6e501f] transition hover:bg-[#ecd49a]"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-0 bg-[#dfd2d2]/70 text-[#6e1f20] transition hover:bg-[#e1a5a6]"
           >
             <X size={14} />
           </button>
@@ -246,7 +246,7 @@ export default function RunningBill({ order, notification, onStartNewOrder, onAd
                   aria-label="Copy order ID"
                   className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-bold transition ${
                     copied
-                      ? 'border-[#b7d7c3] bg-cm-green-soft text-cm-forest'
+                      ? 'border-[#d7b7b8] bg-cm-green-soft text-cm-forest'
                       : 'border-cm-line bg-cm-canvas text-cm-ink-soft hover:bg-cm-surface-warm hover:text-cm-forest'
                   }`}
                 >
@@ -260,8 +260,8 @@ export default function RunningBill({ order, notification, onStartNewOrder, onAd
                   aria-label="Download bill receipt"
                   className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-bold transition ${
                     downloaded
-                      ? 'border-[#b7d7c3] bg-cm-green-soft text-cm-forest'
-                      : 'border-[#cce0d3] bg-cm-green-soft/80 text-cm-forest hover:bg-cm-green-soft'
+                      ? 'border-[#d7b7b8] bg-cm-green-soft text-cm-forest'
+                      : 'border-[#e0cccc] bg-cm-green-soft/80 text-cm-forest hover:bg-cm-green-soft'
                   }`}
                 >
                   {downloading ? (
@@ -334,7 +334,7 @@ export default function RunningBill({ order, notification, onStartNewOrder, onAd
                       × {item.quantity}
                     </span>
                     {item.status === 'cancelled' ? (
-                      <span className="text-[11px] font-bold text-[#9b2e26]">Cancelled</span>
+                      <span className="text-[11px] font-bold text-[#9b2628]">Cancelled</span>
                     ) : (
                       <span className="min-w-[68px] text-right font-bold tabular-nums text-cm-forest">
                         {formatMoney(item.subtotal)}
@@ -361,10 +361,10 @@ export default function RunningBill({ order, notification, onStartNewOrder, onAd
           )}
 
           {isPaid && (
-            <div className="mb-1 mt-[18px] flex flex-col items-center gap-1.5 rounded-[14px] border border-[#bfe3cb] bg-[#e1f4e8] p-[18px] text-[#186237]">
+            <div className="mb-1 mt-[18px] flex flex-col items-center gap-1.5 rounded-[14px] border border-[#e3bfc0] bg-[#eee7e7] p-[18px] text-[#621819]">
               <CheckCircle size={30} />
               <p className="m-0 text-[17px] font-bold">Payment Confirmed!</p>
-              <p className="m-0 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#2d5a3d]">
+              <p className="m-0 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#5e292a]">
                 <Calendar size={13} />
                 {formatDateTime(order.paymentTimestamp || order.closedAt || order.updatedAt)}
               </p>
@@ -377,7 +377,7 @@ export default function RunningBill({ order, notification, onStartNewOrder, onAd
                 <button
                   type="button"
                   onClick={onStartNewOrder}
-                  className="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl border-0 bg-gradient-to-br from-cm-forest to-cm-green px-4 font-bold text-[#fffdf8] shadow-[0_4px_14px_rgba(21,62,45,0.22)] transition hover:brightness-105"
+                  className="inline-flex min-h-[46px] w-full items-center justify-center rounded-xl border-0 bg-gradient-to-br from-cm-forest to-cm-green px-4 font-bold text-[#fffdf8] shadow-[0_4px_14px_rgba(62,21,22,0.22)] transition hover:brightness-105"
                 >
                   Start new order
                 </button>

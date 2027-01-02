@@ -5,7 +5,7 @@ export default function Brand({ compact = false, subtitle = 'Table ordering', va
     return (
       <div className="flex min-w-0 items-center gap-2.5 text-cm-forest">
         <span
-          className={`grid shrink-0 place-items-center bg-gradient-to-br from-cm-green to-cm-forest text-white shadow-[0_4px_12px_rgba(21,62,45,0.22)] ${
+          className={`grid shrink-0 place-items-center bg-gradient-to-br from-cm-green to-cm-forest text-white shadow-[0_4px_12px_rgba(62,21,22,0.22)] ${
             compact ? 'h-9 w-9 rounded-[10px]' : 'h-10 w-10 rounded-xl'
           }`}
         >

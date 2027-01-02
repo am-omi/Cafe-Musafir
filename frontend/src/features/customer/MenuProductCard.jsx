@@ -15,7 +15,7 @@ export default function MenuProductCard({
     <article
       className={`group relative grid min-h-[108px] grid-cols-[96px_1fr] overflow-hidden rounded-2xl border bg-white font-sans transition-all duration-200 min-[421px]:min-h-[114px] min-[421px]:grid-cols-[108px_1fr] min-[421px]:rounded-[18px] sm:min-h-[132px] sm:grid-cols-[124px_1fr] sm:hover:-translate-y-0.5 sm:hover:border-cm-line-strong sm:hover:shadow-cm-hover lg:min-h-[136px] lg:grid-cols-[118px_1fr] ${
         isSelected
-          ? 'border-cm-green bg-gradient-to-b from-white to-[#f7fbf8] shadow-[0_0_0_1px_rgba(35,99,71,0.22),0_8px_24px_rgba(21,62,45,0.08)]'
+          ? 'border-cm-green bg-gradient-to-b from-white to-[#faf8f8] shadow-[0_0_0_1px_rgba(99,35,36,0.22),0_8px_24px_rgba(62,21,22,0.08)]'
           : 'border-cm-line shadow-cm-card'
       }`}
     >
@@ -32,7 +32,7 @@ export default function MenuProductCard({
             className={`relative grid h-full w-full place-items-center overflow-hidden ${toneClass}`}
             aria-hidden="true"
           >
-            <span className="absolute h-[82px] w-[82px] rounded-full border border-dashed border-[#1c221e]/10 bg-white/45 sm:h-[92px] sm:w-[92px]" />
+            <span className="absolute h-[82px] w-[82px] rounded-full border border-dashed border-[#2b1313]/10 bg-white/45 sm:h-[92px] sm:w-[92px]" />
             <Icon
               size={30}
               strokeWidth={1.7}
@@ -42,7 +42,7 @@ export default function MenuProductCard({
         )}
         {isSelected && (
           <span
-            className="absolute left-2 top-2 grid h-6 min-w-6 animate-cm-pop place-items-center rounded-full border-2 border-white bg-cm-forest px-1.5 text-xs font-extrabold tabular-nums text-[#fffdf8] shadow-[0_4px_10px_rgba(21,62,45,0.32)]"
+            className="absolute left-2 top-2 grid h-6 min-w-6 animate-cm-pop place-items-center rounded-full border-2 border-white bg-cm-forest px-1.5 text-xs font-extrabold tabular-nums text-[#fffdf8] shadow-[0_4px_10px_rgba(62,21,22,0.32)]"
             aria-label={`${quantity} in tray`}
           >
             {quantity}
@@ -82,7 +82,7 @@ export default function MenuProductCard({
 
           {isSelected ? (
             <div
-              className="inline-flex shrink-0 items-center gap-0.5 rounded-[11px] border border-[#bcd5c5] bg-cm-green-soft p-[3px]"
+              className="inline-flex shrink-0 items-center gap-0.5 rounded-[11px] border border-[#d6bbbb] bg-cm-green-soft p-[3px]"
               role="group"
               aria-label={`Quantity for ${product.name}`}
             >
@@ -90,7 +90,7 @@ export default function MenuProductCard({
                 type="button"
                 onClick={() => onChangeQuantity(-1)}
                 aria-label={`Remove one ${product.name}`}
-                className="grid h-8 w-8 place-items-center rounded-lg border-0 bg-white text-cm-forest shadow-[0_1px_2px_rgba(21,62,45,0.1)] transition hover:bg-cm-forest hover:text-[#fffdf8] active:scale-90"
+                className="grid h-8 w-8 place-items-center rounded-lg border-0 bg-white text-cm-forest shadow-[0_1px_2px_rgba(62,21,22,0.1)] transition hover:bg-cm-forest hover:text-[#fffdf8] active:scale-90"
               >
                 <Minus size={15} strokeWidth={2.5} />
               </button>
@@ -104,7 +104,7 @@ export default function MenuProductCard({
                 type="button"
                 onClick={() => onChangeQuantity(1)}
                 aria-label={`Add one more ${product.name}`}
-                className="grid h-8 w-8 place-items-center rounded-lg border-0 bg-white text-cm-forest shadow-[0_1px_2px_rgba(21,62,45,0.1)] transition hover:bg-cm-forest hover:text-[#fffdf8] active:scale-90"
+                className="grid h-8 w-8 place-items-center rounded-lg border-0 bg-white text-cm-forest shadow-[0_1px_2px_rgba(62,21,22,0.1)] transition hover:bg-cm-forest hover:text-[#fffdf8] active:scale-90"
               >
                 <Plus size={15} strokeWidth={2.5} />
               </button>
@@ -114,7 +114,7 @@ export default function MenuProductCard({
               type="button"
               onClick={() => onChangeQuantity(1)}
               aria-label={`Add ${product.name} to order`}
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[11px] border-0 bg-cm-forest px-3.5 text-[13.5px] font-bold text-[#fffdf8] shadow-[0_3px_10px_rgba(21,62,45,0.2)] transition hover:-translate-y-px hover:bg-cm-forest-mid active:scale-95"
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-1 whitespace-nowrap rounded-[11px] border-0 bg-cm-forest px-3.5 text-[13.5px] font-bold text-[#fffdf8] shadow-[0_3px_10px_rgba(62,21,22,0.2)] transition hover:-translate-y-px hover:bg-cm-forest-mid active:scale-95"
             >
               <Plus size={15} strokeWidth={2.6} />
               Add

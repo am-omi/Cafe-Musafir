@@ -53,9 +53,9 @@ export default function OrderAddItemsModal({ order, onClose, onConfirm, busy, ac
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !saving) onClose();
       }}
-      className="fixed inset-0 z-[100] grid animate-cm-fade-in place-items-center bg-[#0f1a14]/50 p-4 font-sans backdrop-blur-[4px]"
+      className="fixed inset-0 z-[100] grid animate-cm-fade-in place-items-center bg-[#1d0c0c]/50 p-4 font-sans backdrop-blur-[4px]"
     >
-      <section className="flex max-h-[85vh] w-full max-w-[560px] flex-col overflow-hidden rounded-2xl border border-cm-line bg-white shadow-[0_24px_70px_rgba(15,30,21,0.28)]">
+      <section className="flex max-h-[85vh] w-full max-w-[560px] flex-col overflow-hidden rounded-2xl border border-cm-line bg-white shadow-[0_24px_70px_rgba(31,14,14,0.28)]">
         <header className="flex items-start justify-between border-b border-cm-line bg-cm-canvas/55 px-5 py-4">
           <div>
             <p className="m-0 text-[11px] font-extrabold uppercase tracking-[0.1em] text-cm-green">Token No. {order.tokenNumber}</p>

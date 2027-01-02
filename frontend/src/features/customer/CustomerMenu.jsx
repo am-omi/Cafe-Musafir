@@ -118,7 +118,7 @@ export default function CustomerMenu({
         hasCart
           ? 'pb-[calc(122px+env(safe-area-inset-bottom))]'
           : 'pb-[calc(48px+env(safe-area-inset-bottom))]'
-      } bg-[radial-gradient(circle_at_12%_0%,rgba(230,184,104,0.09),transparent_36%),radial-gradient(circle_at_88%_8%,rgba(35,99,71,0.06),transparent_34%),var(--color-cm-canvas)]`}
+      } bg-[radial-gradient(circle_at_12%_0%,rgba(211,123,124,0.09),transparent_36%),radial-gradient(circle_at_88%_8%,rgba(99,35,36,0.06),transparent_34%),var(--color-cm-canvas)]`}
     >
       {!hasRunningOrder && (
         <header className="border-b border-cm-line bg-white/95 backdrop-blur-md">
@@ -130,7 +130,7 @@ export default function CustomerMenu({
                   aria-label="Order table"
                   value={selectedTableId}
                   onChange={(event) => onSelectTable(event.target.value)}
-                  className="max-w-[150px] rounded-full border border-[#cce0d3] bg-cm-green-soft px-3 py-1.5 text-[13px] font-bold text-cm-forest outline-none focus:border-cm-green"
+                  className="max-w-[150px] rounded-full border border-[#e0cccc] bg-cm-green-soft px-3 py-1.5 text-[13px] font-bold text-cm-forest outline-none focus:border-cm-green"
                 >
                   <option value="">Walk-in</option>
                   {tableOptions.map((option) => (
@@ -138,7 +138,7 @@ export default function CustomerMenu({
                   ))}
                 </select>
               ) : table ? (
-                <div className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#cce0d3] bg-cm-green-soft px-3 py-1.5 text-[13px] font-bold text-cm-forest">
+                <div className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#e0cccc] bg-cm-green-soft px-3 py-1.5 text-[13px] font-bold text-cm-forest">
                   <Table2 size={15} />
                   <span>Table {table.number}</span>
                 </div>
@@ -158,7 +158,7 @@ export default function CustomerMenu({
       )}
 
       {!hasRunningOrder && (
-        <section className="relative overflow-hidden bg-[radial-gradient(circle_at_88%_18%,rgba(230,184,104,0.24),transparent_40%),radial-gradient(circle_at_8%_92%,rgba(71,145,109,0.28),transparent_42%),linear-gradient(135deg,#123626_0%,#1d513a_58%,#153e2d_100%)] text-cm-canvas">
+        <section className="relative overflow-hidden bg-[radial-gradient(circle_at_88%_18%,rgba(211,123,124,0.24),transparent_40%),radial-gradient(circle_at_8%_92%,rgba(151,65,66,0.28),transparent_42%),linear-gradient(135deg,#4d0004_0%,#670001_58%,#4d0004_100%)] text-cm-canvas">
           <div className="cm-hero-dots pointer-events-none absolute inset-0 opacity-55" aria-hidden="true" />
           <div className="relative z-10 mx-auto flex max-w-[1180px] flex-col gap-2 px-4 pb-[22px] pt-5 sm:px-6 sm:pb-7 sm:pt-[26px]">
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-cm-gold-bright/30 bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-cm-gold-bright">
@@ -173,7 +173,7 @@ export default function CustomerMenu({
             </p>
             <div className="mt-1 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-[#fffdf8]/90">
-                <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#2f9e66] shadow-[0_0_0_3px_rgba(47,158,102,0.18)]" aria-hidden="true" />
+                <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-[#9e2f31] shadow-[0_0_0_3px_rgba(158,47,49,0.18)]" aria-hidden="true" />
                 Open for orders
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-[#fffdf8]/90">
@@ -191,7 +191,7 @@ export default function CustomerMenu({
 
       {error && (
         <p
-          className="mx-4 mt-3 flex max-w-[1148px] items-center gap-2 rounded-xl border border-[#ecc6be] bg-[#fff1ee] px-3.5 py-3 text-[13.5px] font-semibold text-[#8f3529] sm:mx-auto sm:mt-3.5 sm:w-[calc(100%-48px)]"
+          className="mx-4 mt-3 flex max-w-[1148px] items-center gap-2 rounded-xl border border-[#eac0c1] bg-[#f8f5f5] px-3.5 py-3 text-[13.5px] font-semibold text-[#8f292b] sm:mx-auto sm:mt-3.5 sm:w-[calc(100%-48px)]"
           role="alert"
         >
           <AlertCircle size={16} className="shrink-0" />
@@ -210,11 +210,11 @@ export default function CustomerMenu({
       )}
 
       <nav
-        className="sticky top-0 z-15 border-b border-cm-line/90 bg-cm-canvas/92 shadow-[0_4px_16px_rgba(28,34,30,0.035)] backdrop-blur-[14px]"
+        className="sticky top-0 z-15 border-b border-cm-line/90 bg-cm-canvas/92 shadow-[0_4px_16px_rgba(43,19,19,0.035)] backdrop-blur-[14px]"
         aria-label="Menu search and categories"
       >
         <div className="mx-auto flex max-w-[1180px] flex-col gap-2.5 px-4 pb-2.5 pt-3 sm:flex-row sm:items-center sm:gap-3.5 sm:px-6 sm:py-3">
-          <div className="relative flex h-11 shrink-0 items-center rounded-[14px] border border-cm-line bg-white px-3 shadow-[0_1px_2px_rgba(28,34,30,0.03)] transition focus-within:border-cm-green focus-within:shadow-[0_0_0_3px_rgba(35,99,71,0.12)] sm:w-[260px] lg:w-[300px]">
+          <div className="relative flex h-11 shrink-0 items-center rounded-[14px] border border-cm-line bg-white px-3 shadow-[0_1px_2px_rgba(43,19,19,0.03)] transition focus-within:border-cm-green focus-within:shadow-[0_0_0_3px_rgba(99,35,36,0.12)] sm:w-[260px] lg:w-[300px]">
             <Search size={17} className="shrink-0 text-cm-muted" aria-hidden="true" />
             <input
               type="search"
@@ -222,14 +222,14 @@ export default function CustomerMenu({
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search tea, fuska, bread…"
               aria-label="Search menu items"
-              className="min-w-0 flex-1 border-0 bg-transparent px-2.5 text-[14.5px] font-medium text-cm-ink outline-none placeholder:font-normal placeholder:text-[#938e83]"
+              className="min-w-0 flex-1 border-0 bg-transparent px-2.5 text-[14.5px] font-medium text-cm-ink outline-none placeholder:font-normal placeholder:text-[#b95d5f]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear search"
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-0 bg-cm-surface-warm p-0 text-cm-ink-soft transition hover:bg-[#e5ded1] hover:text-cm-ink"
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-0 bg-cm-surface-warm p-0 text-cm-ink-soft transition hover:bg-[#e1d5d5] hover:text-cm-ink"
               >
                 <X size={14} />
               </button>
@@ -252,7 +252,7 @@ export default function CustomerMenu({
               onClick={() => handleSelectCategory('all')}
               className={`inline-flex min-h-9 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 text-[13px] font-semibold transition active:scale-95 ${
                 selectedCategory === 'all'
-                  ? 'border-cm-forest bg-cm-forest text-[#fffdf8] shadow-[0_4px_12px_rgba(21,62,45,0.22)] hover:border-cm-forest-mid hover:bg-cm-forest-mid'
+                  ? 'border-cm-forest bg-cm-forest text-[#fffdf8] shadow-[0_4px_12px_rgba(62,21,22,0.22)] hover:border-cm-forest-mid hover:bg-cm-forest-mid'
                   : 'border-cm-line bg-white text-cm-ink-soft hover:border-cm-line-strong hover:bg-[#fffdf9] hover:text-cm-forest'
               }`}
             >
@@ -286,9 +286,9 @@ export default function CustomerMenu({
                   onClick={() => handleSelectCategory(name)}
                   className={`inline-flex min-h-9 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 text-[13px] font-semibold transition active:scale-95 ${
                     isActive
-                      ? 'border-cm-forest bg-cm-forest text-[#fffdf8] shadow-[0_4px_12px_rgba(21,62,45,0.22)] hover:border-cm-forest-mid hover:bg-cm-forest-mid'
+                      ? 'border-cm-forest bg-cm-forest text-[#fffdf8] shadow-[0_4px_12px_rgba(62,21,22,0.22)] hover:border-cm-forest-mid hover:bg-cm-forest-mid'
                       : inTrayCount > 0
-                        ? 'border-[#b7d7c3] bg-cm-green-soft/80 text-cm-forest hover:bg-cm-green-soft'
+                        ? 'border-[#d7b7b8] bg-cm-green-soft/80 text-cm-forest hover:bg-cm-green-soft'
                         : 'border-cm-line bg-white text-cm-ink-soft hover:border-cm-line-strong hover:bg-[#fffdf9] hover:text-cm-forest'
                   }`}
                 >

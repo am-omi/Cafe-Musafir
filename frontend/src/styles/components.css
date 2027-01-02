@@ -60,7 +60,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #dfece6;
+  background: #eae1e1;
   color: var(--green);
   font-size: 36px;
 }
@@ -87,7 +87,7 @@
   min-height: 42px;
   font-weight: 600;
   background: var(--green);
-  box-shadow: 0 1px 2px rgba(13, 51, 34, 0.12);
+  box-shadow: 0 1px 2px rgba(51,13,14,0.12);
 }
 
 .secondary-button {
@@ -102,7 +102,7 @@
   border-radius: 9px;
   min-height: 42px;
   font-weight: 600;
-  background: #f1f4f1;
+  background: #f5f0f0;
   border: 1px solid var(--line);
 }
 
@@ -110,7 +110,7 @@
   display: grid;
   margin: 13px 0;
   gap: 8px;
-  color: #46534a;
+  color: #6b2e2f;
   font-size: 13px;
   font-weight: 600;
 }
@@ -120,7 +120,7 @@
   width: 100%;
   outline: none;
   min-height: 42px;
-  border: 1px solid #d8e1da;
+  border: 1px solid #e3d6d6;
   border-radius: 8px;
   background: white;
   padding: 10px 12px;
@@ -128,8 +128,8 @@
 }
 
 .error-box {
-  background: #fbeae6;
-  color: #8b4337;
+  background: #f3eeee;
+  color: #8b3738;
   border-radius: 8px;
   padding: 10px;
   font-size: 13px;
@@ -204,7 +204,7 @@
   }
 
   td {
-    border-bottom: 1px solid #f0ece4;
+    border-bottom: 1px solid #eee6e6;
     padding: 12px 10px;
   }
 }
@@ -212,8 +212,8 @@
 .status {
   border-radius: 999px;
   text-transform: capitalize;
-  background: #eeeae2;
-  color: #746a5b;
+  background: #ece4e4;
+  color: #913e3f;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -224,23 +224,23 @@
 }
 
 .status-preparing {
-  background: #fff0ce;
-  color: #84601e;
+  background: #ebe2e2;
+  color: #841e20;
 }
 
 .status-ready {
-  background: #dfece6;
-  color: #315d4c;
+  background: #eae1e1;
+  color: #632b2c;
 }
 
 .status-delivered {
-  background: #dbe8d8;
-  color: #3f6338;
+  background: #e6dada;
+  color: #6d2f30;
 }
 
 .status-cancelled {
-  background: #f4ded8;
-  color: #9a4e3e;
+  background: #ebe2e2;
+  color: #9a3e40;
 }
 
 .empty-state {
@@ -264,7 +264,7 @@
 .toolbar select {
   height: 43px;
   min-height: 42px;
-  border: 1px solid #d8e1da;
+  border: 1px solid #e3d6d6;
   border-radius: 8px;
   background: white;
   padding: 0 12px;
@@ -279,7 +279,7 @@
   gap: 6px;
   min-width: 220px;
   min-height: 42px;
-  border: 1px solid #d8e1da;
+  border: 1px solid #e3d6d6;
   border-radius: 8px;
   background: white;
   padding-inline: 12px;
@@ -311,50 +311,50 @@
 .success-notice {
   padding: 11px 14px;
   border-radius: 8px;
-  background: #e6f1e9;
-  color: #315d4c;
+  background: #efe8e8;
+  color: #632b2c;
 }
 
 .review-stars {
   display: flex;
   gap: 2px;
-  color: #bd8c42;
+  color: #bd4244;
 }
 
 .status-pending {
-  background: #fff0ce;
-  color: #84601e;
+  background: #ebe2e2;
+  color: #841e20;
 }
 
 .status-approved {
-  background: #dfece6;
-  color: #315d4c;
+  background: #eae1e1;
+  color: #632b2c;
 }
 
 .status-rejected {
-  background: #f4ded8;
-  color: #9a4e3e;
+  background: #ebe2e2;
+  color: #9a3e40;
 }
 
 .primary-button:hover {
-  background: #194e36;
+  background: #4e191a;
 }
 
 .secondary-button:hover {
-  background: #e8eee9;
+  background: #efe7e7;
 }
 
 @layer base {
   tbody tr:hover {
-    background: #f8faf8;
+    background: #faf8f8;
   }
 }
 
 .form-panel input:focus,
 .form-panel select:focus {
   outline: none;
-  border-color: #6c9b7e;
-  box-shadow: 0 0 0 3px rgba(35, 99, 71, 0.1);
+  border-color: #b55254;
+  box-shadow: 0 0 0 3px rgba(99,35,36,0.1);
 }
 
 .metric-card-button {
@@ -366,8 +366,8 @@
 }
 
 .metric-card-button:hover {
-  border-color: #9ab6a2;
-  box-shadow: 0 5px 18px rgba(20, 35, 26, 0.09);
+  border-color: #be9293;
+  box-shadow: 0 5px 18px rgba(38,17,17,0.09);
   transform: translateY(-1px);
 }
 
@@ -378,7 +378,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(16, 25, 20, 0.48);
+  background: rgba(29,12,12,0.48);
 }
 
 .orders-dialog {
@@ -389,7 +389,7 @@
   border-radius: 14px;
   background: white;
   padding: 22px;
-  box-shadow: 0 24px 70px rgba(15, 30, 21, 0.25);
+  box-shadow: 0 24px 70px rgba(31,14,14,0.25);
 }
 
 .orders-dialog-heading {
@@ -427,7 +427,7 @@
 }
 
 .dialog-close:hover {
-  background: #f2f5f2;
+  background: #f6f1f1;
   color: var(--brown);
 }
 

@@ -39,7 +39,7 @@ async function loadCartProducts(items) {
   return new Map(products.map((product) => [String(product._id), product]));
 }
 
-function createItemSnapshot(cartItem, productsById) {
+function createItemSnapshot(cartItem, productsById, batchId, addedAt) {
   const quantity = Number(cartItem.quantity);
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_ITEM_QUANTITY) {
     throw new HttpError(400, 'Invalid quantity');
@@ -52,8 +52,34 @@ function createItemSnapshot(cartItem, productsById) {
     quantity,
     owner: product.owner._id,
     ownerName: product.owner.name,
+    batchId,
+    addedAt,
     subtotal: product.price * quantity
   };
+}
+
+function createItemBatch(cartItems, productsById, batchId) {
+  const timestamp = new Date();
+  const id = batchId || crypto.randomBytes(12).toString('hex');
+  return mergeItems(cartItems.map((cartItem) =>
+    createItemSnapshot(cartItem, productsById, id, timestamp)));
+}
+
+function emitOwnerNewItems(order, addedItems, isAddition) {
+  const itemsByOwner = new Map();
+  for (const item of addedItems) {
+    const ownerId = String(item.owner);
+    if (!itemsByOwner.has(ownerId)) itemsByOwner.set(ownerId, []);
+    itemsByOwner.get(ownerId).push({ name: item.name, quantity: item.quantity });
+  }
+  for (const [ownerId, items] of itemsByOwner) {
+    emitToOwner(ownerId, 'owner:orders:new', {
+      tokenNumber: order.tokenNumber,
+      isAddition,
+      addedAt: addedItems[0]?.addedAt || order.lastItemAddedAt || order.createdAt,
+      items
+    });
+  }
 }
 
 /** Removes details that customers do not need to see. */
@@ -111,6 +137,7 @@ async function addToRunningOrder(sessionToken, { table, items, idempotencyKey, n
   if (!running) return null;
 
   let closed = false;
+  let applied = false;
   const order = await updateOrder(running._id, (current) => {
     closed = current.orderStatus !== 'open';
     if (closed || (idempotencyKey && current.requestKeys.includes(idempotencyKey))) return;
@@ -124,6 +151,7 @@ async function addToRunningOrder(sessionToken, { table, items, idempotencyKey, n
     }
     current.set({
       items: mergedItems,
+      lastItemAddedAt: items[0]?.addedAt || new Date(),
       ...calculateBill(mergedItems, current.paidAmount)
     });
     if (note) current.notes.push({ role: 'customer', authorName: 'Customer', message: note });
@@ -135,10 +163,14 @@ async function addToRunningOrder(sessionToken, { table, items, idempotencyKey, n
     }
     current.status = getAggregateOrderStatus(mergedItems);
     if (idempotencyKey) current.requestKeys.push(idempotencyKey);
+    applied = true;
   }, '+requestKeys');
   if (closed) return null;
 
-  emitOrderChanges(order);
+  if (applied) {
+    emitOrderChanges(order);
+    emitOwnerNewItems(order, items, true);
+  }
   return order;
 }
 
@@ -151,6 +183,7 @@ async function createOrder({ table, items, idempotencyKey, orderType = 'customer
         orderType,
         businessDate: await getActiveBusinessDate(),
         ...(table && { table: table._id, tableName: table.name, tableNumber: table.number }),
+        lastItemAddedAt: items[0]?.addedAt || new Date(),
         items,
         ...(note && { notes: [{ role: 'customer', authorName: 'Customer', message: note }] }),
         ...calculateBill(items),
@@ -160,6 +193,7 @@ async function createOrder({ table, items, idempotencyKey, orderType = 'customer
         requestKeys: idempotencyKey ? [idempotencyKey] : []
       });
       emitToAdmins('orders:new', order);
+      emitOwnerNewItems(order, order.items, false);
       for (const ownerId of new Set(order.items.map((item) => String(item.owner)))) {
         emitToOwner(ownerId, 'owner:orders:update');
       }
@@ -193,7 +227,7 @@ export async function placeOrder({ qrIdentifier, items: cartItems, idempotencyKe
   }
 
   const productsById = await loadCartProducts(cartItems);
-  const items = mergeItems(cartItems.map((cartItem) => createItemSnapshot(cartItem, productsById)));
+  const items = createItemBatch(cartItems, productsById, idempotencyKey);
 
   const runningOrder = await addToRunningOrder(sessionToken, { table, items, idempotencyKey, note });
   if (runningOrder) return { order: runningOrder, created: false };
@@ -203,7 +237,7 @@ export async function placeOrder({ qrIdentifier, items: cartItems, idempotencyKe
 export async function addItemsToOrder(orderId, cartItems) {
   if (!Array.isArray(cartItems) || cartItems.length === 0) throw new HttpError(400, 'Cart is empty');
   const productsById = await loadCartProducts(cartItems);
-  const items = mergeItems(cartItems.map((cartItem) => createItemSnapshot(cartItem, productsById)));
+  const items = createItemBatch(cartItems, productsById);
   const order = await updateOrder(orderId, (current) => {
     if (current.orderStatus !== 'open' || current.status === 'cancelled') {
       throw new HttpError(409, 'Items can only be added to an open order.');
@@ -211,11 +245,13 @@ export async function addItemsToOrder(orderId, cartItems) {
     const mergedItems = mergeItems([...current.items.map((item) => item.toObject()), ...items]);
     current.set({
       items: mergedItems,
+      lastItemAddedAt: items[0]?.addedAt || new Date(),
       ...calculateBill(mergedItems, current.paidAmount),
       status: getAggregateOrderStatus(mergedItems)
     });
   });
   emitOrderChanges(order);
+  emitOwnerNewItems(order, items, true);
   return order;
 }
 
@@ -257,7 +293,7 @@ export async function createProxyOrder({ items: cartItems, tableId } = {}) {
   }
 
   const productsById = await loadCartProducts(cartItems);
-  const items = mergeItems(cartItems.map((cartItem) => createItemSnapshot(cartItem, productsById)));
+  const items = createItemBatch(cartItems, productsById);
   const { order } = await createOrder({ table, items, orderType: 'proxy' });
   return order;
 }

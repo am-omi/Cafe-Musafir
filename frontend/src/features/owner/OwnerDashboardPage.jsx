@@ -8,6 +8,7 @@ import PageHeading from '../../components/PageHeading';
 import { useFetch } from '../../hooks/useFetch';
 import { useAction } from '../../hooks/useAction';
 import { formatMoney } from '../../utils/format';
+import { playNewOrderChime } from '../orders/orderChime';
 import { getToken } from '../../utils/session';
 import { createSocket } from '../../utils/socket';
 import OwnerOrderCard from './OwnerOrderCard';
@@ -48,12 +49,26 @@ export default function OwnerDashboardPage() {
   const { data, error, loading, reload } = useFetch(fetchDashboard, 'Could not load your owner dashboard.');
   const action = useAction();
   const [activeFilter, setActiveFilter] = useState('all');
+  const [newOrderAlert, setNewOrderAlert] = useState('');
 
   useEffect(() => {
     const socket = createSocket({ auth: { token: getToken() } });
     socket.on('owner:orders:update', reload);
+    let alertTimer;
+    socket.on('owner:orders:new', ({ tokenNumber, isAddition, items = [] }) => {
+      const itemSummary = items.map(({ name, quantity }) => `${name} × ${quantity}`).join(', ');
+      setNewOrderAlert(`${isAddition ? 'New items added to' : 'New order for'} token ${tokenNumber}${itemSummary ? `: ${itemSummary}` : ''}`);
+      playNewOrderChime();
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate([180, 90, 180]);
+      }
+      window.clearTimeout(alertTimer);
+      alertTimer = window.setTimeout(() => setNewOrderAlert(''), 8000);
+      reload();
+    });
     const interval = window.setInterval(reload, REFRESH_INTERVAL_MS);
     return () => {
+      window.clearTimeout(alertTimer);
       window.clearInterval(interval);
       socket.disconnect();
     };
@@ -104,6 +119,11 @@ export default function OwnerDashboardPage() {
           <RefreshCw size={16} /> {loading ? 'Refreshing…' : 'Refresh'}
         </button>
       </PageHeading>
+      {newOrderAlert && (
+        <div className="mb-3 rounded-xl border border-cm-green/20 bg-cm-green/5 px-4 py-3 text-sm font-bold text-cm-forest" role="status">
+          {newOrderAlert}
+        </div>
+      )}
       <ErrorMessage>{action.error || error}</ErrorMessage>
       <div className="metric-grid">
         <MetricCard label="Your sales" value={formatMoney(earnings.sales)} type="sales" onClick={() => setActiveFilter('all')} />
@@ -114,7 +134,7 @@ export default function OwnerDashboardPage() {
       <section className="panel owner-orders-panel">
         <div className="owner-orders-heading">
           <h2>Order activity</h2>
-          <p>Review your orders and update each food item status below.</p>
+          <p>Oldest unserved items appear first, followed by recently updated orders.</p>
         </div>
         <form
           onSubmit={(event) => {

@@ -13,7 +13,7 @@
   color: white;
   display: flex;
   flex-direction: column;
-  background: #173c2d;
+  background: #450003;
   padding: 24px 16px;
   overflow: hidden;
 }
@@ -25,12 +25,12 @@
 }
 
 .sidebar .brand-mark {
-  background: #d6ad75;
-  color: var(--green);
+  background: #ffffff;
+  color: #670001;
 }
 
 .sidebar .brand small {
-  color: #d8c7ab;
+  color: #d8abac;
 }
 
 .sidebar-menu {
@@ -41,7 +41,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(219, 232, 227, 0.35) transparent;
+  scrollbar-color: rgba(231,220,220,0.35) transparent;
 }
 
 .sidebar-menu::-webkit-scrollbar {
@@ -50,7 +50,7 @@
 
 .sidebar-menu::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(219, 232, 227, 0.35);
+  background: rgba(231,220,220,0.35);
 }
 
 .sidebar nav {
@@ -60,7 +60,7 @@
 }
 
 .sidebar nav a {
-  color: #dbe8e3;
+  color: #e7dcdc;
   text-decoration: none;
   display: flex;
   align-items: center;
@@ -83,7 +83,7 @@
   width: 100%;
   border: 0;
   background: transparent;
-  color: #dbe8e3;
+  color: #e7dcdc;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -108,7 +108,7 @@
   color: var(--brown);
   height: 68px;
   padding: 0 clamp(18px, 3vw, 40px);
-  box-shadow: 0 1px 2px rgba(20, 35, 26, 0.025);
+  box-shadow: 0 1px 2px rgba(38,17,17,0.025);
 }
 
 .admin-topbar div {
@@ -164,7 +164,7 @@
 .sidebar nav a.active {
   color: white;
   background: rgba(255,255,255,0.15);
-  box-shadow: inset 3px 0 #a9d0b6;
+  box-shadow: inset 3px 0 #d0a9aa;
 }
 
 .logout-button:hover {
@@ -198,7 +198,7 @@
 
   .sidebar--open {
     transform: translateX(0);
-    box-shadow: 10px 0 40px rgba(22,43,36,0.22);
+    box-shadow: 10px 0 40px rgba(45,20,20,0.22);
   }
 
   .mobile-menu {

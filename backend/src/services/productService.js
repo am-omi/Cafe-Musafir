@@ -1,4 +1,4 @@
-import { Order, Owner, Product, Table } from '../models/index.js';
+import { MenuSettings, Order, Owner, Product, Table } from '../models/index.js';
 import { HttpError } from '../utils/HttpError.js';
 
 const EDITABLE_FIELDS = ['name', 'description', 'price', 'category', 'owner', 'imageUrl', 'menuOrder', 'active'];
@@ -7,7 +7,63 @@ const findProducts = (filter) => Product.find(filter)
   .populate('owner', 'name code')
   .sort({ menuOrder: 1, category: 1, name: 1 });
 
-export const listActiveProducts = () => findProducts({ active: true });
+async function getDefaultCategoryOrder() {
+  const products = await Product.find().select('category').sort({ menuOrder: 1, category: 1, name: 1 }).lean();
+  return [...new Set(products.map(({ category }) => category).filter(Boolean))];
+}
+
+async function getEffectiveCategoryOrder() {
+  const [defaultOrder, settings] = await Promise.all([
+    getDefaultCategoryOrder(),
+    MenuSettings.findOne({ key: 'menu' }).select('categoryOrder').lean()
+  ]);
+  if (!settings) return defaultOrder;
+
+  const savedOrder = settings.categoryOrder.filter((category) => defaultOrder.includes(category));
+  return [...savedOrder, ...defaultOrder.filter((category) => !savedOrder.includes(category))];
+}
+
+export async function getCategoryOrder() {
+  return getEffectiveCategoryOrder();
+}
+
+export async function updateCategoryOrder(categories) {
+  if (!Array.isArray(categories) || categories.some((category) => typeof category !== 'string' || !category.trim())) {
+    throw new HttpError(400, 'Category order must be a list of category names.');
+  }
+  const normalizedCategories = categories.map((category) => category.trim());
+  if (new Set(normalizedCategories).size !== normalizedCategories.length) {
+    throw new HttpError(400, 'Category order cannot contain duplicates.');
+  }
+  const currentCategories = await getDefaultCategoryOrder();
+  if (
+    normalizedCategories.length !== currentCategories.length
+    || currentCategories.some((category) => !normalizedCategories.includes(category))
+  ) {
+    throw new HttpError(400, 'Category order must include every current menu category exactly once.');
+  }
+
+  await MenuSettings.findOneAndUpdate(
+    { key: 'menu' },
+    { $set: { categoryOrder: normalizedCategories } },
+    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+  );
+  return normalizedCategories;
+}
+
+export async function listActiveProducts() {
+  const [products, categories] = await Promise.all([
+    findProducts({ active: true }),
+    getEffectiveCategoryOrder()
+  ]);
+  const categoryPositions = new Map(categories.map((category, index) => [category, index]));
+  return products.sort((first, second) => {
+    const categoryDifference = (categoryPositions.get(first.category) ?? categories.length)
+      - (categoryPositions.get(second.category) ?? categories.length);
+    if (categoryDifference) return categoryDifference;
+    return first.menuOrder - second.menuOrder || first.name.localeCompare(second.name);
+  });
+}
 
 export const listAllProducts = () => findProducts({});
 

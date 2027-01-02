@@ -76,7 +76,7 @@ export default function ProductForm({
   };
 
   const inputClass =
-    'min-h-10 w-full rounded-xl border border-cm-line bg-cm-canvas/45 px-3 py-2 text-[13.5px] font-medium text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#9c968a] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(35,99,71,0.11)]';
+    'min-h-10 w-full rounded-xl border border-cm-line bg-cm-canvas/45 px-3 py-2 text-[13.5px] font-medium text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#be6869] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(99,35,36,0.11)]';
   const labelClass = 'grid gap-1.5 text-[12px] font-bold tracking-[0.01em] text-cm-ink-soft';
 
   const isDialog = variant === 'dialog';
@@ -93,7 +93,7 @@ export default function ProductForm({
       {!isDialog && (
         <div className="flex items-center justify-between gap-2 border-b border-cm-line bg-cm-canvas/55 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cm-forest text-[#fffdf8] shadow-[0_3px_8px_rgba(21,62,45,0.2)]">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cm-forest text-[#fffdf8] shadow-[0_3px_8px_rgba(62,21,22,0.2)]">
               <Plus size={16} strokeWidth={2.4} />
             </span>
             <div>
@@ -104,7 +104,7 @@ export default function ProductForm({
             </div>
           </div>
           {savedFlag && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#ddf2e5] px-2.5 py-0.5 text-[11px] font-bold text-[#186237]">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#ece3e3] px-2.5 py-0.5 text-[11px] font-bold text-[#621819]">
               <Check size={12} strokeWidth={2.8} /> Added
             </span>
           )}
@@ -127,7 +127,7 @@ export default function ProductForm({
                 className="h-full w-full object-cover"
               />
             ) : trimmedUrl && brokenImageUrl === trimmedUrl ? (
-              <ImageOff size={18} className="text-[#9b2e26]" />
+              <ImageOff size={18} className="text-[#9b2628]" />
             ) : (
               <Icon size={20} strokeWidth={1.8} />
             )}
@@ -152,7 +152,7 @@ export default function ProductForm({
         </div>
 
         <label className={labelClass}>
-          <span>Item name <span className="text-[#b5473e]">*</span></span>
+          <span>Item name <span className="text-[#b53e40]">*</span></span>
           <input
             name="name"
             value={form.name}
@@ -177,7 +177,7 @@ export default function ProductForm({
 
         <div className="grid grid-cols-2 gap-3">
           <label className={labelClass}>
-            <span>Price <span className="text-[#b5473e]">*</span></span>
+            <span>Price <span className="text-[#b53e40]">*</span></span>
             <div className="relative flex items-center">
               <span className="pointer-events-none absolute left-3 text-sm font-bold text-cm-muted">
                 ৳
@@ -197,7 +197,7 @@ export default function ProductForm({
           </label>
 
           <label className={labelClass}>
-            <span>Category <span className="text-[#b5473e]">*</span></span>
+            <span>Category <span className="text-[#b53e40]">*</span></span>
             <input
               name="category"
               list={datalistId}
@@ -256,7 +256,7 @@ export default function ProductForm({
             className={inputClass}
           />
           {trimmedUrl && brokenImageUrl === trimmedUrl && (
-            <span className="text-[11px] font-semibold text-[#9b2e26]">
+            <span className="text-[11px] font-semibold text-[#9b2628]">
               Could not preview this image URL — check the link.
             </span>
           )}
@@ -276,7 +276,7 @@ export default function ProductForm({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border-0 bg-gradient-to-br from-cm-forest to-cm-green px-4 text-[13.5px] font-bold text-[#fffdf8] shadow-[0_4px_14px_rgba(21,62,45,0.2)] transition enabled:hover:brightness-105"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border-0 bg-gradient-to-br from-cm-forest to-cm-green px-4 text-[13.5px] font-bold text-[#fffdf8] shadow-[0_4px_14px_rgba(62,21,22,0.2)] transition enabled:hover:brightness-105"
           >
             {saving ? (
               <>

@@ -50,7 +50,7 @@ export default function OrderActionModal({ modal, onClose, onConfirm }) {
       eyebrow: 'Confirm cash payment',
       title: `Mark Token No. ${order.tokenNumber} as paid`,
       Icon: CheckCircle2,
-      iconBg: 'bg-[#ddf2e5] text-[#186237]',
+      iconBg: 'bg-[#ece3e3] text-[#621819]',
       cta: `Confirm ${formatMoney(order.remainingAmount)}`,
       ctaClass: 'from-cm-forest to-cm-green text-[#fffdf8]',
       disabled: false,
@@ -68,7 +68,7 @@ export default function OrderActionModal({ modal, onClose, onConfirm }) {
       eyebrow: 'Customer alert',
       title: `Notify Token No. ${order.tokenNumber}`,
       Icon: Bell,
-      iconBg: 'bg-[#fef3d4] text-[#825c0f]',
+      iconBg: 'bg-[#ede5e5] text-[#7e1315]',
       cta: 'Send notification',
       ctaClass: 'from-cm-forest to-cm-green text-[#fffdf8]',
       disabled: !message.trim(),
@@ -77,16 +77,16 @@ export default function OrderActionModal({ modal, onClose, onConfirm }) {
       eyebrow: 'Cancel order item',
       title: `Cancel ${item?.name || 'item'}?`,
       Icon: XCircle,
-      iconBg: 'bg-[#fde9e6] text-[#9b2e26]',
+      iconBg: 'bg-[#f4efef] text-[#9b2628]',
       cta: 'Cancel item',
-      ctaClass: 'from-[#a93830] to-[#b5473e] text-white',
+      ctaClass: 'from-[#a93032] to-[#b53e40] text-white',
       disabled: false,
     },
   }[type];
 
   const { Icon } = config;
   const inputClass =
-    'min-h-10 w-full rounded-xl border border-cm-line bg-cm-canvas/45 px-3 py-2 text-[14px] font-medium text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#9c968a] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(35,99,71,0.11)]';
+    'min-h-10 w-full rounded-xl border border-cm-line bg-cm-canvas/45 px-3 py-2 text-[14px] font-medium text-cm-ink outline-none transition placeholder:font-normal placeholder:text-[#be6869] focus:border-cm-green focus:bg-white focus:shadow-[0_0_0_3px_rgba(99,35,36,0.11)]';
 
   return (
     <div
@@ -96,11 +96,11 @@ export default function OrderActionModal({ modal, onClose, onConfirm }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="order-action-title"
-      className="fixed inset-0 z-[100] grid animate-cm-fade-in place-items-center bg-[#0f1a14]/50 p-4 font-sans backdrop-blur-[4px]"
+      className="fixed inset-0 z-[100] grid animate-cm-fade-in place-items-center bg-[#1d0c0c]/50 p-4 font-sans backdrop-blur-[4px]"
     >
       <form
         onSubmit={submit}
-        className="w-full max-w-[440px] animate-cm-pop overflow-hidden rounded-2xl border border-cm-line bg-white shadow-[0_24px_70px_rgba(15,30,21,0.28)]"
+        className="w-full max-w-[440px] animate-cm-pop overflow-hidden rounded-2xl border border-cm-line bg-white shadow-[0_24px_70px_rgba(31,14,14,0.28)]"
       >
         <div className="flex items-start justify-between gap-3 border-b border-cm-line bg-cm-canvas/55 px-5 py-4">
           <div className="flex items-center gap-3">
@@ -221,7 +221,7 @@ export default function OrderActionModal({ modal, onClose, onConfirm }) {
           )}
 
           {type === 'cancelItem' && (
-            <div className="rounded-xl border border-[#f2c4be] bg-[#fff6f4] px-4 py-3 text-[13px] text-cm-ink-soft">
+            <div className="rounded-xl border border-[#dfd1d1] bg-[#faf9f9] px-4 py-3 text-[13px] text-cm-ink-soft">
               Cancel {item?.quantity} × {item?.name} from {order.tokenNumber}? This item will be removed from the bill.
             </div>
           )}
@@ -239,7 +239,7 @@ export default function OrderActionModal({ modal, onClose, onConfirm }) {
           <button
             type="submit"
             disabled={submitting || config.disabled}
-            className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border-0 bg-gradient-to-br px-4 text-[13px] font-bold shadow-[0_4px_12px_rgba(21,62,45,0.18)] transition enabled:hover:brightness-105 ${config.ctaClass}`}
+            className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border-0 bg-gradient-to-br px-4 text-[13px] font-bold shadow-[0_4px_12px_rgba(62,21,22,0.18)] transition enabled:hover:brightness-105 ${config.ctaClass}`}
           >
             {submitting && <Loader2 size={15} className="animate-spin" />}
             {config.cta}

@@ -30,51 +30,51 @@ import OrdersDialog from './OrdersDialog';
 const STATUS_META = {
   pending: {
     Icon: Clock,
-    bg: 'bg-[#fef3d4]',
-    fg: 'text-[#825c0f]',
-    bar: 'bg-[#d4971c]',
-    border: 'hover:border-[#ecd7a4]',
-    badge: 'border-[#ecd7a4] bg-[#fef3d4] text-[#825c0f]',
+    bg: 'bg-[#ede5e5]',
+    fg: 'text-[#7e1315]',
+    bar: 'bg-[#d11f22]',
+    border: 'hover:border-[#e4adae]',
+    badge: 'border-[#e4adae] bg-[#ede5e5] text-[#7e1315]',
   },
   preparing: {
     Icon: Flame,
-    bg: 'bg-[#ffedd5]',
-    fg: 'text-[#9a3412]',
-    bar: 'bg-[#e07a1a]',
-    border: 'hover:border-[#fed7aa]',
-    badge: 'border-[#fed7aa] bg-[#ffedd5] text-[#9a3412]',
+    bg: 'bg-[#eee6e6]',
+    fg: 'text-[#961618]',
+    bar: 'bg-[#da2023]',
+    border: 'hover:border-[#eabebf]',
+    badge: 'border-[#eabebf] bg-[#eee6e6] text-[#961618]',
   },
   ready: {
     Icon: Sparkles,
-    bg: 'bg-[#ddf2e5]',
-    fg: 'text-[#186237]',
-    bar: 'bg-[#1f8a4c]',
-    border: 'hover:border-[#bfe3cb]',
-    badge: 'border-[#bfe3cb] bg-[#ddf2e5] text-[#186237]',
+    bg: 'bg-[#ece3e3]',
+    fg: 'text-[#621819]',
+    bar: 'bg-[#8a1f21]',
+    border: 'hover:border-[#e3bfc0]',
+    badge: 'border-[#e3bfc0] bg-[#ece3e3] text-[#621819]',
   },
   delivered: {
     Icon: CheckCircle2,
     bg: 'bg-cm-green-soft',
     fg: 'text-cm-forest',
     bar: 'bg-cm-forest',
-    border: 'hover:border-[#b7d7c3]',
-    badge: 'border-[#b7d7c3] bg-cm-green-soft text-cm-forest',
+    border: 'hover:border-[#d7b7b8]',
+    badge: 'border-[#d7b7b8] bg-cm-green-soft text-cm-forest',
   },
   cancelled: {
     Icon: XCircle,
-    bg: 'bg-[#fde9e6]',
-    fg: 'text-[#9b2e26]',
-    bar: 'bg-[#b5473e]',
-    border: 'hover:border-[#f2c4be]',
-    badge: 'border-[#f2c4be] bg-[#fde9e6] text-[#9b2e26]',
+    bg: 'bg-[#f4efef]',
+    fg: 'text-[#9b2628]',
+    bar: 'bg-[#b53e40]',
+    border: 'hover:border-[#dfd1d1]',
+    badge: 'border-[#dfd1d1] bg-[#f4efef] text-[#9b2628]',
   },
 };
 
 const OWNER_ACCENTS = [
   'bg-cm-green-soft text-cm-forest',
-  'bg-[#fef3d4] text-[#825c0f]',
-  'bg-[#e3f0f2] text-[#24616d]',
-  'bg-[#f8e5ea] text-[#8a3a53]',
+  'bg-[#ede5e5] text-[#7e1315]',
+  'bg-[#eee7e7] text-[#6d2425]',
+  'bg-[#f1ecec] text-[#8a3a3b]',
 ];
 
 function getGreeting() {
@@ -181,7 +181,7 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-[1440px] px-5 pb-10 pt-5 font-sans text-cm-ink lg:px-7">
       {/* Warm Forest Welcome Hero */}
-      <section className="relative mb-5 overflow-hidden rounded-[22px] bg-[radial-gradient(circle_at_90%_18%,rgba(230,184,104,0.24),transparent_42%),radial-gradient(circle_at_10%_90%,rgba(71,145,109,0.28),transparent_42%),linear-gradient(135deg,#123626_0%,#1d513a_58%,#153e2d_100%)] px-6 py-5 text-[#fffdf8] shadow-[0_14px_34px_rgba(21,62,45,0.16)] sm:px-7 sm:py-6">
+      <section className="relative mb-5 overflow-hidden rounded-[22px] bg-[radial-gradient(circle_at_90%_18%,rgba(211,123,124,0.24),transparent_42%),radial-gradient(circle_at_10%_90%,rgba(151,65,66,0.28),transparent_42%),linear-gradient(135deg,#4d0004_0%,#670001_58%,#4d0004_100%)] px-6 py-5 text-[#fffdf8] shadow-[0_14px_34px_rgba(62,21,22,0.16)] sm:px-7 sm:py-6">
         <div className="cm-hero-dots pointer-events-none absolute inset-0 opacity-50" aria-hidden="true" />
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-5">
           <div className="max-w-[540px]">
@@ -193,7 +193,7 @@ export default function DashboardPage() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/90">
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
-                    live ? 'bg-[#4ad28b] shadow-[0_0_0_3px_rgba(74,210,139,0.22)]' : 'bg-white/50'
+                    live ? 'bg-[#d24a4c] shadow-[0_0_0_3px_rgba(210,74,76,0.22)]' : 'bg-white/50'
                   }`}
                 />
                 {live ? 'Live sync' : 'Connecting'}
@@ -289,7 +289,7 @@ export default function DashboardPage() {
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-cm-canvas">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-cm-forest to-[#2ea464] transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-r from-cm-forest to-[#a42e30] transition-all duration-500"
                 style={{ width: `${collectionRate}%` }}
               />
             </div>
@@ -303,11 +303,11 @@ export default function DashboardPage() {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-cm-muted">Paid collected</span>
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#ddf2e5] text-[#186237]">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#ece3e3] text-[#621819]">
               <CheckCircle2 size={17} />
             </span>
           </div>
-          <strong className="mt-2 font-sans text-[28px] font-extrabold leading-tight tabular-nums tracking-[-0.03em] text-[#186237]">
+          <strong className="mt-2 font-sans text-[28px] font-extrabold leading-tight tabular-nums tracking-[-0.03em] text-[#621819]">
             {formatMoney(paidAmount)}
           </strong>
           <p className="m-0 mt-auto pt-3 text-[12px] font-medium text-cm-muted">
@@ -319,16 +319,16 @@ export default function DashboardPage() {
           type="button"
           onClick={() => setDialog({ title: 'Orders with balance due', filters: { view: 'active', paymentStatus: 'due' } })}
           className={`flex flex-col rounded-2xl border bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
-            unpaidAmount > 0 ? 'border-[#ecd7a4]' : 'border-cm-line'
+            unpaidAmount > 0 ? 'border-[#e4adae]' : 'border-cm-line'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-cm-muted">Unpaid balance</span>
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#fef3d4] text-[#825c0f]">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#ede5e5] text-[#7e1315]">
               {unpaidAmount > 0 ? <AlertCircle size={17} /> : <Wallet size={17} />}
             </span>
           </div>
-          <strong className="mt-2 font-sans text-[28px] font-extrabold leading-tight tabular-nums tracking-[-0.03em] text-[#9a5c0e]">
+          <strong className="mt-2 font-sans text-[28px] font-extrabold leading-tight tabular-nums tracking-[-0.03em] text-[#921618]">
             {formatMoney(unpaidAmount)}
           </strong>
           <p className="m-0 mt-auto pt-3 text-[12px] font-medium text-cm-muted">
@@ -539,19 +539,19 @@ export default function DashboardPage() {
                         style={{ width: `${paidPct}%` }}
                       />
                       <div
-                        className="h-full bg-[#e6b868]"
+                        className="h-full bg-[#d37b7c]"
                         style={{ width: `${Math.max(0, 100 - paidPct)}%` }}
                       />
                     </div>
                   </div>
 
                   <div className="flex w-full items-center justify-between text-[11.5px] font-semibold tabular-nums">
-                    <span className="inline-flex items-center gap-1.5 text-[#186237]">
+                    <span className="inline-flex items-center gap-1.5 text-[#621819]">
                       <span className="h-2 w-2 rounded-full bg-cm-green" />
                       Paid {formatMoney(paid)}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-[#825c0f]">
-                      <span className="h-2 w-2 rounded-full bg-[#e6b868]" />
+                    <span className="inline-flex items-center gap-1.5 text-[#7e1315]">
+                      <span className="h-2 w-2 rounded-full bg-[#d37b7c]" />
                       Unpaid {formatMoney(unpaid)}
                     </span>
                   </div>

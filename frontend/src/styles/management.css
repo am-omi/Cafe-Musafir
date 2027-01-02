@@ -10,7 +10,7 @@
   border: 1px solid var(--line);
   display: flex;
   justify-content: space-between;
-  color: #776a59;
+  color: #923e3f;
   border-radius: 9px;
   padding: 13px 15px;
   font-size: 13px;
@@ -43,7 +43,7 @@
 }
 
 .owner-list p {
-  color: #8b806f;
+  color: #af4b4d;
   font-size: 12px;
   margin: 7px 0 0;
 }
@@ -74,7 +74,7 @@
 }
 
 .order-card-head span:not(.status) {
-  color: #948776;
+  color: #b65456;
   font-size: 12px;
 }
 
@@ -114,38 +114,38 @@
 }
 
 .item-fulfillment-pending {
-  background: #f1eee8;
-  color: #71695d;
+  background: #f0e9e9;
+  color: #903e3f;
 }
 
 .item-fulfillment-preparing {
-  background: #fff1d8;
-  color: #85550c;
+  background: #efe8e8;
+  color: #7e1315;
 }
 
 .item-fulfillment-ready {
-  background: #e9f0ff;
-  color: #385995;
+  background: #f6f2f2;
+  color: #95383a;
 }
 
 .item-fulfillment-delivered {
-  background: #dff2e6;
-  color: #17623a;
+  background: #ede4e4;
+  color: #621718;
 }
 
 .item-fulfillment-cancelled {
-  background: #fde9e6;
-  color: #9b2e26;
+  background: #f4efef;
+  color: #9b2628;
 }
 
 .cancel-item-button {
   flex: 0 0 auto;
   min-height: 32px;
-  border: 1px solid #edc7c2;
+  border: 1px solid #dfd0d0;
   border-radius: 7px;
   padding: 0 8px;
-  background: #fff6f4;
-  color: #9b2e26;
+  background: #faf9f9;
+  color: #9b2628;
   font: inherit;
   font-size: 10px;
   font-weight: 750;
@@ -153,7 +153,7 @@
 }
 
 .cancel-item-button:hover {
-  background: #fde9e6;
+  background: #f4efef;
 }
 
 .order-card-foot > strong {
@@ -175,18 +175,18 @@
 }
 
 .payment-badge.paid {
-  background: #d9f0e3;
-  color: #1a6b3a;
+  background: #e9e0e0;
+  color: #6b1a1b;
 }
 
 .payment-badge.partial {
-  background: #fff4d8;
-  color: #8b6914;
+  background: #efe8e8;
+  color: #8a1517;
 }
 
 .payment-badge.unpaid {
-  background: #ffe8e8;
-  color: #a33;
+  background: #f6f1f1;
+  color: #aa3335;
 }
 
 .order-totals {
@@ -202,7 +202,7 @@
 
 .order-totals .remaining {
   font-size: 12px;
-  color: #a33;
+  color: #aa3335;
 }
 
 .order-actions {
@@ -214,7 +214,7 @@
 .order-card-foot button,
 .order-card-foot select {
   border: 1px solid var(--line);
-  background: #faf8f3;
+  background: #f8f5f5;
   border-radius: 7px;
   height: 34px;
   padding: 0 8px;
@@ -224,9 +224,9 @@
 }
 
 .mark-paid-button {
-  background: #1a6b3a !important;
+  background: #6b1a1b !important;
   color: white !important;
-  border-color: #1a6b3a !important;
+  border-color: #6b1a1b !important;
 }
 
 .inline-form {
@@ -245,7 +245,7 @@
   height: 44px;
   padding: 0 11px;
   min-height: 42px;
-  border: 1px solid #d8e1da;
+  border: 1px solid #e3d6d6;
   border-radius: 8px;
   background: white;
 }
@@ -271,7 +271,7 @@
   width: 44px;
   height: 44px;
   border-radius: 9px;
-  background: #edf3ef;
+  background: #f3eded;
   color: var(--green);
   display: grid;
   place-items: center;
@@ -283,7 +283,7 @@
 
 .resource-card p {
   margin: 0;
-  color: #918574;
+  color: #b45153;
   font-size: 12px;
   margin-top: 5px;
 }
@@ -297,7 +297,7 @@
 
 .resource-actions button {
   border: 1px solid var(--line);
-  background: #faf8f3;
+  background: #f8f5f5;
   color: var(--brown);
   height: 34px;
   padding: 7px 8px;
@@ -328,7 +328,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  border-bottom: 1px solid #eee9df;
+  border-bottom: 1px solid #ebe2e2;
   padding: 9px 0;
 }
 
@@ -337,7 +337,7 @@
 }
 
 .product-admin-list span {
-  color: #938673;
+  color: #b55153;
   font-size: 12px;
 }
 
@@ -387,8 +387,8 @@
 }
 
 .status-grid > button:hover {
-  background: #f4f8f5;
-  border-color: #a9c3b0;
+  background: #f8f4f4;
+  border-color: #c8a4a5;
 }
 
 .owner-sales-button {
@@ -402,8 +402,8 @@
 }
 
 .owner-sales-button:hover {
-  background: #f7faf8;
-  border-color: #a9c3b0;
+  background: #faf7f7;
+  border-color: #c8a4a5;
 }
 
 .owner-sales-button > div {
