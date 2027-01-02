@@ -15,7 +15,7 @@ import {
 import { Link } from 'react-router-dom';
 import Brand from '../../components/Brand';
 import OrderNotes from '../../components/OrderNotes';
-import { formatMoney } from '../../utils/format';
+import { formatMoney, getOrderTableName } from '../../utils/format';
 import { downloadOrderReceiptPng } from './receiptImage';
 
 const STATUS_STEPS = [
@@ -277,8 +277,8 @@ export default function RunningBill({ order, notification, onStartNewOrder, onAd
             </div>
 
             <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-cm-muted ${isClosed ? 'justify-center' : ''}`}>
-              {order.tableNumber && (
-                <span className="font-semibold text-cm-ink-soft">Table {order.tableNumber}</span>
+              {(order.tableName || order.tableNumber) && (
+                <span className="font-semibold text-cm-ink-soft">{getOrderTableName(order)}</span>
               )}
               <span className="inline-flex items-center gap-1.5">
                 <Calendar size={12.5} />

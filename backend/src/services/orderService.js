@@ -3,9 +3,10 @@ import mongoose from 'mongoose';
 import { MAX_ITEM_QUANTITY, NOTIFICATION_TYPES, ORDER_ITEM_STATUSES } from '../constants/orders.js';
 import { Admin, Counter, Notification, Order, Owner, Product, Table } from '../models/index.js';
 import { emitToAdmins, emitToCustomer, emitToOwner } from '../sockets/index.js';
-import { getActiveBusinessDate } from './businessDayService.js';
+import { getActiveBusinessDate, getActiveBusinessDay } from './businessDayService.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
 import { HttpError } from '../utils/HttpError.js';
+import { businessDateFilter } from '../utils/dates.js';
 import { calculateBill, closeOrder, mergeItems } from './orderBilling.js';
 import { createSessionToken, findOpenOrderByToken, hashSessionToken } from './orderSessionService.js';
 
@@ -351,7 +352,7 @@ export async function updateOrder(id, applyChange, fields) {
   throw new HttpError(409, 'This order is being updated by someone else. Please try again.');
 }
 
-export function listOrders({ status, table, search, owner, view, orderType, paymentStatus }) {
+export async function listOrders({ status, table, search, owner, view, orderType, paymentStatus, period }) {
   const filter = {};
   if (orderType) {
     if (!['customer', 'proxy'].includes(orderType)) throw new HttpError(400, 'Invalid order type.');
@@ -360,6 +361,14 @@ export function listOrders({ status, table, search, owner, view, orderType, paym
   if (view) {
     if (!Object.hasOwn(VIEW_FILTERS, view)) throw new HttpError(400, 'Invalid order view.');
     filter.$and = [VIEW_FILTERS[view]];
+  }
+  if (period) {
+    if (!['today', 'lifetime'].includes(period)) throw new HttpError(400, 'Invalid order period.');
+    if (period === 'today') {
+      const { activeDate } = await getActiveBusinessDay();
+      filter.$and ||= [];
+      filter.$and.push(businessDateFilter(activeDate));
+    }
   }
   if (status) filter.status = status;
   if (paymentStatus) {

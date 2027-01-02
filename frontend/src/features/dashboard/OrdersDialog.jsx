@@ -3,7 +3,7 @@ import { ClipboardList, Table2, X } from 'lucide-react';
 import { getOrders } from '../../api/orders';
 import ErrorMessage from '../../components/ErrorMessage';
 import { useFetch } from '../../hooks/useFetch';
-import { formatMoney, formatTime } from '../../utils/format';
+import { formatMoney, formatTime, getOrderTableName } from '../../utils/format';
 
 const STATUS_BADGE = {
   pending: 'border-[#e4adae] bg-[#ede5e5] text-[#7e1315]',
@@ -111,7 +111,7 @@ export default function OrdersDialog({ title, filters, onClose }) {
                       <td className="whitespace-nowrap px-3 py-3 text-cm-ink-soft">
                         <span className="inline-flex items-center gap-1 rounded-full border border-cm-line bg-cm-canvas px-2 py-0.5 text-[11.5px] font-semibold">
                           <Table2 size={11} />
-                          {order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in'}
+                          {getOrderTableName(order)}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-right font-extrabold tabular-nums text-cm-ink">

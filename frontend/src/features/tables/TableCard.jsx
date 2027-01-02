@@ -7,7 +7,7 @@ export default function TableCard({ table, onToggleActive, onDelete }) {
       <div className="resource-icon"><QrCode /></div>
       <div>
         <h3>{table.name}</h3>
-        <p>{table.active ? 'Active' : 'Inactive'} · Location ID {table.number}</p>
+        <p>{table.active ? 'Active' : 'Inactive'}</p>
       </div>
       <div className="resource-actions">
         <button onClick={() => downloadPng(`/tables/${table._id}/qr`, `table-${table.number}-qr.png`)}>Download PNG</button>

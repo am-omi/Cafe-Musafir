@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { getProxyOrders } from '../../api/orders';
 import ErrorMessage from '../../components/ErrorMessage';
 import { useFetch } from '../../hooks/useFetch';
-import { formatDateTime, formatMoney } from '../../utils/format';
+import { formatDateTime, formatMoney, getOrderTableName } from '../../utils/format';
 
 export default function ProxyOrdersPage() {
   const orders = useFetch(getProxyOrders, 'Could not load proxy orders.');
@@ -59,7 +59,7 @@ export default function ProxyOrdersPage() {
                   <div>
                     <strong className="text-base text-cm-forest">Token No. {order.tokenNumber}</strong>
                     <p className="m-0 mt-1 text-xs text-cm-muted">
-                      {order.tableName || (order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in')} · {formatDateTime(order.createdAt)}
+                      {getOrderTableName(order)} · {formatDateTime(order.createdAt)}
                     </p>
                   </div>
                   <span className="rounded-full bg-cm-green-soft px-2.5 py-1 text-xs font-bold capitalize text-cm-forest">

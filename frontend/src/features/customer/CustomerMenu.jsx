@@ -134,13 +134,13 @@ export default function CustomerMenu({
                 >
                   <option value="">Walk-in</option>
                   {tableOptions.map((option) => (
-                    <option value={option._id} key={option._id}>Table {option.number}</option>
+                    <option value={option._id} key={option._id}>{option.name}</option>
                   ))}
                 </select>
               ) : table ? (
                 <div className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#e0cccc] bg-cm-green-soft px-3 py-1.5 text-[13px] font-bold text-cm-forest">
                   <Table2 size={15} />
-                  <span>Table {table.number}</span>
+                  <span>{table.name}</span>
                 </div>
               ) : !hideReviewLink ? (
                 <Link
@@ -163,7 +163,7 @@ export default function CustomerMenu({
           <div className="relative z-10 mx-auto flex max-w-[1180px] flex-col gap-2 px-4 pb-[22px] pt-5 sm:px-6 sm:pb-7 sm:pt-[26px]">
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-cm-gold-bright/30 bg-white/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-cm-gold-bright">
               <Sparkles size={12} />
-              {table ? `Ordering for Table ${table.number}` : 'Fresh to Order'}
+              {table ? `Ordering for ${table.name}` : 'Fresh to Order'}
             </span>
             <h1 className="m-0 mt-0.5 font-display text-[clamp(24px,4.8vw,36px)] font-bold leading-[1.12] tracking-[-0.025em] text-[#fffdf8]">
               Warm cups &amp; street favorites

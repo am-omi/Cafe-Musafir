@@ -56,7 +56,7 @@ export default function OrderPreview({
               {isAddition ? 'Add to Your Order' : 'Review Your Order'}
             </h2>
             <p className="m-0 mt-0.5 text-[12.5px] text-cm-muted">
-              {table ? `Table ${table.number} · ` : contextLabel ? 'Walk-in · ' : ''}
+              {table ? `${table.name} · ` : contextLabel ? 'Walk-in · ' : ''}
               {totalCount} {totalCount === 1 ? 'item' : 'items'}
             </p>
           </div>

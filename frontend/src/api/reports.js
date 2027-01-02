@@ -1,6 +1,6 @@
 import client, { getData } from './client';
 
-export const getAdminDashboard = () => getData('/admin/dashboard');
+export const getAdminDashboard = (filters) => getData('/admin/dashboard', filters);
 
 export const closeAdminBusinessDay = (activeDate) =>
   client.post('/admin/business-day/close', { activeDate }).then(({ data }) => data);

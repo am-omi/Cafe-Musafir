@@ -101,6 +101,24 @@ test('admin closes the active business date and new orders use the next date', a
 
   const secondOrder = await placeOrder();
   assert.equal(secondOrder.businessDate, closed.data.activeDate);
+  const proxyResponse = await admin('POST', '/api/admin/proxy-orders', {
+    items: [{ product: app.fixtures.tea._id, quantity: 1 }]
+  });
+  assert.equal(proxyResponse.status, 201);
+  const proxyOrder = proxyResponse.data;
+  await admin('POST', `/api/admin/orders/${proxyOrder._id}/payment`, { amount: 20 });
+  const todayOrders = await admin('GET', '/api/admin/orders?period=today');
+  assert.deepEqual(new Set(todayOrders.data.map(({ _id }) => _id)), new Set([secondOrder._id, proxyOrder._id]));
+  const lifetimeOrders = await admin('GET', '/api/admin/orders?period=lifetime');
+  assert.equal(lifetimeOrders.data.length, 3);
+  const todayDashboard = await admin('GET', '/api/admin/dashboard');
+  assert.equal(todayDashboard.data.stats.totalOrders, 2);
+  assert.equal(todayDashboard.data.stats.totalSales, 110);
+  assert.equal(todayDashboard.data.stats.paidAmount, 20);
+  const lifetimeDashboard = await admin('GET', '/api/admin/dashboard?period=lifetime');
+  assert.equal(lifetimeDashboard.data.stats.totalOrders, 3);
+  assert.equal(lifetimeDashboard.data.stats.totalSales, 200);
+  assert.equal((await admin('GET', '/api/admin/orders?period=invalid')).status, 400);
   const { data: report } = await admin(
     'GET',
     `/api/admin/reports?from=${currentDay.activeDate}&to=${closed.data.activeDate}`

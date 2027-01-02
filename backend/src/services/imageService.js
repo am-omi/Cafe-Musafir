@@ -29,7 +29,7 @@ export function createOrderTokenPng(order) {
     <text x="360" y="155" text-anchor="middle" fill="#9a7042" font-size="24" font-family="Arial">ORDER TOKEN</text>
     <line x1="70" y1="190" x2="650" y2="190" stroke="#e6d5bc" stroke-width="2"/>
     <text x="70" y="238" fill="#3b2a20" font-size="26" font-weight="700" font-family="Arial">TOKEN NO: ${escapeXml(order.tokenNumber)}</text>
-    <text x="70" y="286" fill="#3b2a20" font-size="26" font-family="Arial">TABLE NO: ${escapeXml(order.tableNumber)}</text>
+    <text x="70" y="286" fill="#3b2a20" font-size="26" font-family="Arial">TABLE: ${escapeXml(order.tableName || (order.tableNumber ? 'Table' : 'Walk-in'))}</text>
     <text x="70" y="350" fill="#173f35" font-size="24" font-weight="700" font-family="Arial">PRODUCTS:</text>
     ${rows}
     <line x1="70" y1="790" x2="650" y2="790" stroke="#e6d5bc" stroke-width="2"/>

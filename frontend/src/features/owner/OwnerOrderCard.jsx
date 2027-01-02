@@ -1,6 +1,6 @@
 import StatusBadge from '../../components/StatusBadge';
 import OrderNotes from '../../components/OrderNotes';
-import { formatDateTime, formatMoney } from '../../utils/format';
+import { formatDateTime, formatMoney, getOrderTableName } from '../../utils/format';
 
 const ITEM_STATUS_LABELS = {
   pending: 'Pending',
@@ -40,8 +40,8 @@ export default function OwnerOrderCard({ order, onAdvanceItem, onAddNote }) {
         <div>
           <strong className="token-number-highlight">Token No. {order.tokenNumber}</strong>
           <span className="owner-order-table-meta">
-            <span className={order.tableNumber ? 'table-number-highlight' : ''}>
-              {order.tableName || (order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in')}
+            <span className={order.tableName || order.table?.name || order.tableNumber ? 'table-number-highlight' : ''}>
+              {getOrderTableName(order)}
             </span>
             {' · '}{formatDateTime(order.createdAt)}
           </span>

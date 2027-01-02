@@ -1,8 +1,8 @@
 import * as adminReportService from '../services/adminReportService.js';
 import * as businessDayService from '../services/businessDayService.js';
 
-export async function getDashboard(_req, res) {
-  res.json(await adminReportService.getAdminDashboard());
+export async function getDashboard(req, res) {
+  res.json(await adminReportService.getAdminDashboard(req.query));
 }
 
 export async function getReport(req, res) {

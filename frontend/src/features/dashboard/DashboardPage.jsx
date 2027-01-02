@@ -22,7 +22,14 @@ import ErrorMessage from '../../components/ErrorMessage';
 import { ORDER_STATUSES } from '../../constants/orders';
 import { useAction } from '../../hooks/useAction';
 import { useFetch } from '../../hooks/useFetch';
-import { capitalize, formatBusinessDate, formatMoney, formatTime, formatToday } from '../../utils/format';
+import {
+  capitalize,
+  formatBusinessDate,
+  formatMoney,
+  formatTime,
+  formatToday,
+  getOrderTableName,
+} from '../../utils/format';
 import { getToken } from '../../utils/session';
 import { createSocket } from '../../utils/socket';
 import OrdersDialog from './OrdersDialog';
@@ -107,8 +114,10 @@ function DashboardSkeleton() {
 }
 
 export default function DashboardPage() {
+  const [period, setPeriod] = useState('today');
+  const fetchDashboard = useCallback(() => getAdminDashboard({ period }), [period]);
   const { data, error, loading, reload } = useFetch(
-    getAdminDashboard,
+    fetchDashboard,
     'Could not load the dashboard.'
   );
   const [dialog, setDialog] = useState(null);
@@ -176,6 +185,10 @@ export default function DashboardPage() {
     );
     setClosingDay(false);
     reload();
+  };
+
+  const showOrders = (title, filters = {}) => {
+    setDialog({ title, filters: { period, ...filters } });
   };
 
   return (
@@ -266,11 +279,37 @@ export default function DashboardPage() {
 
       <ErrorMessage>{error}</ErrorMessage>
 
+      <section className="mb-3 flex flex-wrap items-center justify-between gap-3" aria-label="Dashboard date filter">
+        <p className="m-0 text-[12px] font-bold uppercase tracking-[0.1em] text-cm-muted">
+          Records · {period === 'today' && activeBusinessDate ? formatBusinessDate(activeBusinessDate) : 'all dates'}
+        </p>
+        <div className="inline-flex rounded-xl border border-cm-line bg-white p-0.5 shadow-cm-card" role="group" aria-label="Filter dashboard records">
+          {[
+            { value: 'today', label: 'Today' },
+            { value: 'lifetime', label: 'Lifetime' }
+          ].map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setPeriod(value)}
+              aria-pressed={period === value}
+              className={`rounded-[9px] border-0 px-3.5 py-1.5 text-[12.5px] font-bold transition ${
+                period === value
+                  ? 'bg-cm-forest text-[#fffdf8] shadow-[0_2px_6px_rgba(62,21,22,0.2)]'
+                  : 'bg-transparent text-cm-ink-soft hover:text-cm-forest'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
       {/* Primary KPI Cards */}
       <section className="mb-5 grid grid-cols-2 gap-3.5 xl:grid-cols-4" aria-label="Sales overview">
         <button
           type="button"
-          onClick={() => setDialog({ title: 'All order sales', filters: {} })}
+          onClick={() => showOrders('All order sales')}
           className="surface-button flex flex-col rounded-2xl border border-cm-line bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover"
         >
           <div className="flex items-center justify-between gap-2">
@@ -298,7 +337,7 @@ export default function DashboardPage() {
 
         <button
           type="button"
-          onClick={() => setDialog({ title: 'Paid orders', filters: { paymentStatus: 'paid' } })}
+          onClick={() => showOrders('Paid orders', { paymentStatus: 'paid' })}
           className="surface-button flex flex-col rounded-2xl border border-cm-line bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover"
         >
           <div className="flex items-center justify-between gap-2">
@@ -317,7 +356,7 @@ export default function DashboardPage() {
 
         <button
           type="button"
-          onClick={() => setDialog({ title: 'Orders with balance due', filters: { view: 'active', paymentStatus: 'due' } })}
+          onClick={() => showOrders('Orders with balance due', { view: 'active', paymentStatus: 'due' })}
           className={`surface-button flex flex-col rounded-2xl border bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
             unpaidAmount > 0 ? 'border-[#e4adae]' : 'border-cm-line'
           }`}
@@ -338,7 +377,7 @@ export default function DashboardPage() {
 
         <button
           type="button"
-          onClick={() => setDialog({ title: 'All orders', filters: {} })}
+          onClick={() => showOrders('All orders')}
           className="surface-button group flex flex-col rounded-2xl border border-cm-line bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:border-cm-green/50 hover:shadow-cm-hover"
         >
           <div className="flex w-full items-center justify-between gap-2">
@@ -371,7 +410,7 @@ export default function DashboardPage() {
                 type="button"
                 key={status}
                 onClick={() =>
-                  setDialog({ title: `${capitalize(status)} orders`, filters: { status } })
+                  showOrders(`${capitalize(status)} orders`, { status })
                 }
                 className={`surface-button group flex flex-col gap-2.5 rounded-2xl border border-cm-line bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${meta.border}`}
               >
@@ -452,7 +491,7 @@ export default function DashboardPage() {
                         <td className="whitespace-nowrap px-3 py-3 text-cm-ink-soft">
                           <span className="inline-flex items-center gap-1 rounded-full border border-cm-line bg-cm-canvas px-2 py-0.5 text-[11.5px] font-semibold">
                             <Table2 size={11} />
-                            {order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in'}
+                            {getOrderTableName(order)}
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-3 py-3 text-right font-extrabold tabular-nums text-cm-ink">
@@ -503,7 +542,7 @@ export default function DashboardPage() {
                   type="button"
                   key={owner._id}
                   onClick={() =>
-                    setDialog({ title: `${owner.name} orders`, filters: { owner: owner._id } })
+                    showOrders(`${owner.name} orders`, { owner: owner._id })
                   }
                   className="surface-button group flex flex-col gap-2.5 rounded-xl border border-cm-line bg-cm-canvas/45 p-3.5 text-left transition hover:-translate-y-0.5 hover:border-cm-green/50 hover:bg-white hover:shadow-cm-card"
                 >

@@ -1,5 +1,5 @@
 import { downloadBlob } from '../../utils/download';
-import { formatMoney } from '../../utils/format';
+import { formatMoney, getOrderTableName } from '../../utils/format';
 
 function formatReceiptDate(dateString) {
   if (!dateString) return '';
@@ -89,7 +89,7 @@ export async function downloadOrderReceiptPng(order) {
   });
 
   const itemsHeight = itemLayouts.reduce((sum, entry) => sum + entry.rowHeight, 0);
-  const hasTable = Boolean(order.tableNumber);
+  const hasTable = Boolean(order.tableName || order.tableNumber || order.table?.name);
   const isUnpaid = order.paymentStatus !== 'paid' && order.status !== 'cancelled';
   const hasPaidDate = order.paymentStatus === 'paid' && Boolean(order.paymentTimestamp || order.closedAt || order.updatedAt);
 
@@ -165,7 +165,7 @@ export async function downloadOrderReceiptPng(order) {
   ctx.fillStyle = '#9a4243';
   ctx.font = `600 12.5px ${fontSans}`;
   if (hasTable) {
-    ctx.fillText(`Table ${order.tableNumber}`, width / 2, y);
+    ctx.fillText(getOrderTableName(order), width / 2, y);
     y += 20;
   }
   const orderedAt = formatReceiptDate(order.createdAt);

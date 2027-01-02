@@ -2,7 +2,7 @@ import { Bell, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getOrderTokenUrl } from '../../api/orders';
 import Brand from '../../components/Brand';
-import { formatMoney } from '../../utils/format';
+import { formatMoney, getOrderTableName } from '../../utils/format';
 
 export default function OrderConfirmation({ order, notification }) {
   return (
@@ -33,7 +33,7 @@ export default function OrderConfirmation({ order, notification }) {
           {order.tokenNumber}
         </h1>
         <p className="m-0 mt-1 text-sm text-cm-muted">
-          Table {order.tableNumber} · Status: <strong className="text-cm-ink">{order.status}</strong>
+          {getOrderTableName(order)} · Status: <strong className="text-cm-ink">{order.status}</strong>
         </p>
 
         <div className="my-6 rounded-[14px] border border-cm-line bg-cm-canvas px-[18px] py-4 text-left">

@@ -1,4 +1,5 @@
 import { downloadBlob } from '../../utils/download';
+import { getOrderTableName } from '../../utils/format';
 import { createTextPdf } from '../../utils/pdf';
 
 const TITLE = 'CAFE MUSAFIR | OWNER SALES REPORT';
@@ -14,7 +15,7 @@ const formatDailyRow = (row) =>
 
 function formatOrderRow(order) {
   const date = new Date(order.createdAt).toLocaleDateString('en-CA');
-  return `${date}   ${column(order.tokenNumber, 10)}  ${column(order.tableNumber, 5)} ${column(order.status, 12)} ${amountColumn(order.sales)} ${formatAmount(order.paid)}`;
+  return `${date}   ${column(order.tokenNumber, 10)}  ${column(getOrderTableName(order), 20)} ${column(order.status, 12)} ${amountColumn(order.sales)} ${formatAmount(order.paid)}`;
 }
 
 export function downloadOwnerReportPdf({ owner, from, to, summary, daily, orders }) {
@@ -30,8 +31,8 @@ export function downloadOwnerReportPdf({ owner, from, to, summary, daily, orders
     ...daily.map(formatDailyRow),
     '',
     'SALE RECORDS',
-    'DATE       TOKEN       TABLE   STATUS       SALES          COLLECTED',
-    '---------------------------------------------------------------------',
+    'DATE       TOKEN       TABLE NAME           STATUS       SALES          COLLECTED',
+    '--------------------------------------------------------------------------------',
     ...orders.map(formatOrderRow)
   ];
   downloadBlob(createTextPdf(TITLE, lines), FILENAME);

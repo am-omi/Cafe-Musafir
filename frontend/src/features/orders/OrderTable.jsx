@@ -1,6 +1,6 @@
 import DataTable from '../../components/DataTable';
 import StatusBadge from '../../components/StatusBadge';
-import { formatMoney, formatTime } from '../../utils/format';
+import { formatMoney, formatTime, getOrderTableName } from '../../utils/format';
 
 const PAYMENT_COLUMN = {
   label: 'Payment',
@@ -9,7 +9,7 @@ const PAYMENT_COLUMN = {
 
 const getColumns = (compact) => [
   { label: 'Token No.', render: (order) => <strong>{order.tokenNumber}</strong> },
-  { label: 'Table', render: (order) => order.tableNumber },
+  { label: 'Table', render: (order) => getOrderTableName(order) },
   { label: 'Total', render: (order) => formatMoney(order.totalAmount) },
   { label: 'Status', render: (order) => <StatusBadge status={order.status} /> },
   ...(compact ? [] : [PAYMENT_COLUMN]),

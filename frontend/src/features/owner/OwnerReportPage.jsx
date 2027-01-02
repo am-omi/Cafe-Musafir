@@ -6,7 +6,7 @@ import MetricCard from '../../components/MetricCard';
 import PageHeading from '../../components/PageHeading';
 import StatusBadge from '../../components/StatusBadge';
 import { useFetch } from '../../hooks/useFetch';
-import { formatDate, formatDateTime, formatMoney } from '../../utils/format';
+import { formatDate, formatDateTime, formatMoney, getOrderTableName } from '../../utils/format';
 import { downloadOwnerReportPdf } from './ownerReportPdf';
 
 const EMPTY_MESSAGE = 'No sales recorded in this period.';
@@ -22,7 +22,7 @@ const DAILY_COLUMNS = [
 const ORDER_COLUMNS = [
   { label: 'Date and time', render: (order) => formatDateTime(order.createdAt) },
   { label: 'Token No.', render: (order) => <strong>{order.tokenNumber}</strong> },
-  { label: 'Table', render: (order) => order.tableNumber },
+  { label: 'Table', render: (order) => getOrderTableName(order) },
   { label: 'Status', render: (order) => <StatusBadge status={order.status} /> },
   { label: 'Sales', render: (order) => formatMoney(order.sales) },
   { label: 'Collected', render: (order) => formatMoney(order.paid) }

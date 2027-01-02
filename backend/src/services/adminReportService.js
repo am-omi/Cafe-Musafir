@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { ORDER_STATUSES } from '../constants/orders.js';
 import { Order } from '../models/index.js';
-import { endOfDay, startOfDay, toDateKey } from '../utils/dates.js';
+import { businessDateFilter, endOfDay, startOfDay, toDateKey } from '../utils/dates.js';
 import { HttpError } from '../utils/HttpError.js';
 import { getActiveBusinessDay } from './businessDayService.js';
 import { projectOwnerOrder } from './ownerReportService.js';
@@ -11,9 +11,9 @@ const NOT_CANCELLED = { status: { $ne: 'cancelled' } };
 
 const sumBy = (rows, field) => rows.reduce((sum, row) => sum + row[field], 0);
 
-const getSalesByOwner = () => Order.aggregate([
+const getSalesByOwner = (filter) => Order.aggregate([
   { $unwind: '$ownerBreakdown' },
-  { $match: NOT_CANCELLED },
+  { $match: { ...NOT_CANCELLED, ...filter } },
   { $group: {
     _id: '$ownerBreakdown.owner',
     name: { $first: '$ownerBreakdown.ownerName' },
@@ -24,7 +24,8 @@ const getSalesByOwner = () => Order.aggregate([
   { $sort: { name: 1 } }
 ]);
 
-const getStatusTotals = () => Order.aggregate([
+const getStatusTotals = (filter) => Order.aggregate([
+  { $match: filter },
   { $group: {
     _id: '$status',
     orders: { $sum: 1 },
@@ -34,12 +35,14 @@ const getStatusTotals = () => Order.aggregate([
   } }
 ]);
 
-export async function getAdminDashboard() {
-  const [recentOrders, ownerSales, statusTotals, businessDay] = await Promise.all([
-    Order.find().sort({ createdAt: -1 }).limit(RECENT_ORDER_LIMIT),
-    getSalesByOwner(),
-    getStatusTotals(),
-    getActiveBusinessDay()
+export async function getAdminDashboard({ period = 'today' } = {}) {
+  if (!['today', 'lifetime'].includes(period)) throw new HttpError(400, 'Invalid dashboard period.');
+  const businessDay = await getActiveBusinessDay();
+  const filter = period === 'today' ? businessDateFilter(businessDay.activeDate) : {};
+  const [recentOrders, ownerSales, statusTotals] = await Promise.all([
+    Order.find(filter).sort({ createdAt: -1 }).limit(RECENT_ORDER_LIMIT),
+    getSalesByOwner(filter),
+    getStatusTotals(filter)
   ]);
   const activeTotals = statusTotals.filter(({ _id }) => _id !== 'cancelled');
   const statusCounts = Object.fromEntries(ORDER_STATUSES.map((status) => [

@@ -10,7 +10,7 @@ import {
   WalletCards,
   XCircle,
 } from 'lucide-react';
-import { formatMoney, formatTime } from '../../utils/format';
+import { formatMoney, formatTime, getOrderTableName } from '../../utils/format';
 import OrderNotes from '../../components/OrderNotes';
 
 const STATUS_STYLE = {
@@ -145,12 +145,12 @@ export default function OrderCard({
               )}
             </button>
             <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-              order.tableNumber
+              order.tableName || order.table?.name || order.tableNumber
                 ? 'table-number-highlight'
                 : 'border-cm-line bg-cm-canvas text-cm-ink-soft'
             }`}>
               <Table2 size={11} />
-              {order.tableName || (order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in')}
+              {getOrderTableName(order)}
             </span>
             {order.orderType === 'proxy' && (
               <span className="rounded-full border border-[#dc9899] bg-[#f3eeee] px-2 py-0.5 text-[11px] font-bold text-[#6e1f20]">

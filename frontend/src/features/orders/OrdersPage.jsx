@@ -51,7 +51,13 @@ function getGreeting() {
 
 export default function OrdersPage() {
   const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState({ search: '', status: '', table: '', view: 'active' });
+  const [filters, setFilters] = useState({
+    search: '',
+    status: '',
+    table: '',
+    view: 'active',
+    period: 'today'
+  });
   const [socketConnected, setSocketConnected] = useState(false);
   const [modal, setModal] = useState(null);
   const [now, setNow] = useState(() => Date.now());
@@ -146,11 +152,18 @@ export default function OrdersPage() {
     Boolean(filters.search)
     || Boolean(filters.status)
     || Boolean(filters.table)
-    || filters.view !== 'active';
+    || filters.view !== 'active'
+    || filters.period !== 'today';
 
   const resetFilters = () => {
     setSearch('');
-    setFilters({ search: '', status: '', table: '', view: 'active' });
+    setFilters((current) => ({
+      search: '',
+      status: '',
+      table: '',
+      view: 'active',
+      period: current.period
+    }));
   };
 
   const handleModalConfirm = async ({ amount, method, message, items = [] }) => {
@@ -376,6 +389,31 @@ export default function OrdersPage() {
       {/* Filter Bar Card */}
       <section className="mb-5 flex flex-col gap-3 rounded-2xl border border-cm-line bg-white p-4 shadow-cm-card">
         <div className="flex flex-wrap items-center gap-3">
+          <div
+            className="inline-flex rounded-xl border border-cm-line bg-cm-canvas/70 p-0.5"
+            role="group"
+            aria-label="Filter by date"
+          >
+            {[
+              { value: 'today', label: 'Today' },
+              { value: 'lifetime', label: 'Lifetime' }
+            ].map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => applyFilters({ period: value })}
+                aria-pressed={filters.period === value}
+                className={`rounded-[9px] border-0 px-3 py-1.5 text-[12.5px] font-bold transition ${
+                  filters.period === value
+                    ? 'bg-cm-forest text-[#fffdf8] shadow-[0_2px_6px_rgba(62,21,22,0.2)]'
+                    : 'bg-transparent text-cm-ink-soft hover:text-cm-forest'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           {/* View Segmented Tabs */}
           <div
             className="inline-flex rounded-xl border border-cm-line bg-cm-canvas/70 p-0.5"
@@ -441,7 +479,7 @@ export default function OrdersPage() {
 
           {/* Table Filter */}
           <select
-            aria-label="Filter by table number"
+            aria-label="Filter by table name"
             value={filters.table}
             onChange={(event) => applyFilters({ table: event.target.value })}
             className="min-h-10 rounded-xl border border-cm-line bg-cm-canvas/45 px-3 text-[13px] font-semibold text-cm-ink-soft outline-none transition focus:border-cm-green focus:bg-white"
@@ -449,7 +487,7 @@ export default function OrdersPage() {
             <option value="">All tables</option>
             {tables.data?.map((table) => (
               <option value={table.number} key={table._id}>
-                Table {table.number}
+                {table.name}
               </option>
             ))}
           </select>
