@@ -130,7 +130,7 @@ export default function OrderCard({
       {/* Header */}
       <header className="flex flex-wrap items-start justify-between gap-2 px-4 pb-2.5 pt-3">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={copyToken}
@@ -144,7 +144,11 @@ export default function OrderCard({
                 <Copy size={12} className="opacity-0 transition group-hover:opacity-60" />
               )}
             </button>
-            <span className="inline-flex items-center gap-1 rounded-full border border-cm-line bg-cm-canvas px-2 py-0.5 text-[11px] font-semibold text-cm-ink-soft">
+            <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
+              order.tableNumber
+                ? 'table-number-highlight'
+                : 'border-cm-line bg-cm-canvas text-cm-ink-soft'
+            }`}>
               <Table2 size={11} />
               {order.tableName || (order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in')}
             </span>

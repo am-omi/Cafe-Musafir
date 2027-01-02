@@ -108,7 +108,6 @@ export default function OrdersPage() {
       showToast(label, 'new');
       reload();
     };
-
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
     socket.on('orders:new', handleNewOrder);

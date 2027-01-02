@@ -78,6 +78,16 @@
   font-size: 12px;
 }
 
+.order-card-head span.table-number-highlight {
+  color: #4d0004;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.order-card-head .owner-order-table-meta {
+  margin-top: 6px;
+}
+
 .order-items {
   border-block: 1px solid var(--line);
   margin: 12px 0;

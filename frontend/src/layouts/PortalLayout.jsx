@@ -2,13 +2,34 @@ import { useEffect, useRef, useState } from 'react';
 import { LogOut, Menu as MenuIcon } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import Brand from '../components/Brand';
-import { clearSession } from '../utils/session';
+import OrderNoteToast from '../components/OrderNoteToast';
+import { clearSession, getToken } from '../utils/session';
+import { createSocket } from '../utils/socket';
 
 /** Sidebar and top bar shared by the admin and owner portals. */
 export default function PortalLayout({ links, children }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [noteNotification, setNoteNotification] = useState(null);
   const touchStart = useRef(null);
+  const noteEvent = links[0]?.path === '/owner' ? 'owner:orders:note' : 'orders:note';
+
+  useEffect(() => {
+    const socket = createSocket({ auth: { token: getToken() } });
+    let timer;
+    const handleOrderNote = (notification) => {
+      if (!notification?.note?.message) return;
+      setNoteNotification(notification);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setNoteNotification(null), 4000);
+    };
+    socket.on(noteEvent, handleOrderNote);
+    return () => {
+      window.clearTimeout(timer);
+      socket.off(noteEvent, handleOrderNote);
+      socket.disconnect();
+    };
+  }, [noteEvent]);
 
   useEffect(() => {
     const closeOnEscape = (event) => {
@@ -62,6 +83,7 @@ export default function PortalLayout({ links, children }) {
         tabIndex={open ? 0 : -1}
         onClick={() => setOpen(false)}
       />
+      <OrderNoteToast notification={noteNotification} onDismiss={() => setNoteNotification(null)} />
       <main className="admin-main">
         <header className="admin-topbar">
           <button

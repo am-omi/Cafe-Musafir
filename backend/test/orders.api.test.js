@@ -302,6 +302,34 @@ test('customers, admins, and owners can share notes on an open order', async () 
   })).status, 401);
 });
 
+test('new order notes notify admins and involved owners over sockets', async () => {
+  const adminSocket = io(app.baseUrl, { auth: { token: adminToken }, transports: ['websocket'] });
+  const ownerSocket = io(app.baseUrl, { auth: { token: ownerToken }, transports: ['websocket'] });
+  try {
+    await Promise.all([nextEvent(adminSocket, 'connect'), nextEvent(ownerSocket, 'connect')]);
+    const adminInitialNote = nextEvent(adminSocket, 'orders:note');
+    const ownerInitialNote = nextEvent(ownerSocket, 'owner:orders:note');
+    const order = await placeOrder({ note: 'Please make it mild.' });
+    const [adminInitial, ownerInitial] = await Promise.all([adminInitialNote, ownerInitialNote]);
+    assert.equal(adminInitial.note.message, 'Please make it mild.');
+    assert.equal(ownerInitial.tokenNumber, order.tokenNumber);
+    assert.equal(ownerInitial.note.role, 'customer');
+
+    const adminReply = nextEvent(adminSocket, 'orders:note');
+    const ownerReply = nextEvent(ownerSocket, 'owner:orders:note');
+    const result = await app.request('POST', '/api/orders/current/notes', {
+      body: { message: 'Please bring water too.' },
+      headers: { 'X-Order-Session': order.sessionToken }
+    });
+    assert.equal(result.status, 200);
+    assert.equal((await adminReply).note.message, 'Please bring water too.');
+    assert.equal((await ownerReply).note.authorName, 'Customer');
+  } finally {
+    adminSocket.disconnect();
+    ownerSocket.disconnect();
+  }
+});
+
 test('admins can add requested items and owners can search their own orders and hide products', async () => {
   const order = await placeOrder();
   const added = await admin('POST', `/api/admin/orders/${order._id}/items`, {

@@ -55,7 +55,7 @@ export default function OwnerDashboardPage() {
     const socket = createSocket({ auth: { token: getToken() } });
     socket.on('owner:orders:update', reload);
     let alertTimer;
-    socket.on('owner:orders:new', ({ tokenNumber, isAddition, items = [] }) => {
+    const handleNewOrder = ({ tokenNumber, isAddition, items = [] }) => {
       const itemSummary = items.map(({ name, quantity }) => `${name} × ${quantity}`).join(', ');
       setNewOrderAlert(`${isAddition ? 'New items added to' : 'New order for'} token ${tokenNumber}${itemSummary ? `: ${itemSummary}` : ''}`);
       playNewOrderChime();
@@ -65,11 +65,14 @@ export default function OwnerDashboardPage() {
       window.clearTimeout(alertTimer);
       alertTimer = window.setTimeout(() => setNewOrderAlert(''), 8000);
       reload();
-    });
+    };
+    socket.on('owner:orders:new', handleNewOrder);
     const interval = window.setInterval(reload, REFRESH_INTERVAL_MS);
     return () => {
       window.clearTimeout(alertTimer);
       window.clearInterval(interval);
+      socket.off('owner:orders:update', reload);
+      socket.off('owner:orders:new', handleNewOrder);
       socket.disconnect();
     };
   }, [reload]);

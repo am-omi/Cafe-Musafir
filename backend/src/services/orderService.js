@@ -99,6 +99,24 @@ export function emitOrderChanges(order) {
   }
 }
 
+function emitOrderNote(order, note) {
+  if (!note) return;
+  const notification = {
+    orderId: String(order._id),
+    tokenNumber: order.tokenNumber,
+    tableName: order.tableName,
+    note: {
+      role: note.role,
+      authorName: note.authorName,
+      message: note.message
+    }
+  };
+  emitToAdmins('orders:note', notification);
+  for (const ownerId of new Set(order.items.map((item) => String(item.owner)))) {
+    emitToOwner(ownerId, 'owner:orders:note', notification);
+  }
+}
+
 function getAggregateOrderStatus(items) {
   const activeItems = items.filter((item) => item.status !== 'cancelled');
   if (!activeItems.length) return 'cancelled';
@@ -170,6 +188,7 @@ async function addToRunningOrder(sessionToken, { table, items, idempotencyKey, n
   if (applied) {
     emitOrderChanges(order);
     emitOwnerNewItems(order, items, true);
+    if (note) emitOrderNote(order, order.notes[order.notes.length - 1]);
   }
   return order;
 }
@@ -197,6 +216,7 @@ async function createOrder({ table, items, idempotencyKey, orderType = 'customer
       for (const ownerId of new Set(order.items.map((item) => String(item.owner)))) {
         emitToOwner(ownerId, 'owner:orders:update');
       }
+      if (note) emitOrderNote(order, order.notes[order.notes.length - 1]);
       return { order, created: true, ...(sessionToken && { sessionToken }) };
     } catch (error) {
       if (error?.code !== DUPLICATE_KEY_CODE) throw error;
@@ -279,6 +299,7 @@ export async function appendOrderNote(orderId, message, author) {
     });
   });
   emitOrderChanges(order);
+  emitOrderNote(order, order.notes[order.notes.length - 1]);
   return order;
 }
 
