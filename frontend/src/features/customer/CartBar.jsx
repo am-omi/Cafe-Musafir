@@ -35,7 +35,7 @@ export default function CartBar({ items, disabled, isAddition, onSubmit }) {
         type="button"
         onClick={onSubmit}
         disabled={disabled}
-        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-[13px] border-0 bg-gradient-to-b from-cm-gold-bright to-cm-gold px-3.5 text-[13.5px] font-extrabold text-cm-gold-ink shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition enabled:hover:-translate-y-px enabled:hover:brightness-105 enabled:active:scale-[0.97] min-[421px]:min-h-12 min-[421px]:px-[18px] min-[421px]:text-sm"
+        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-[13px] border-0 bg-cm-forest px-3.5 text-[13.5px] font-extrabold text-white shadow-[0_4px_14px_rgba(0,0,0,0.16)] transition enabled:hover:-translate-y-px enabled:hover:bg-cm-forest-mid enabled:active:scale-[0.97] min-[421px]:min-h-12 min-[421px]:px-[18px] min-[421px]:text-sm"
       >
         <span>{label}</span>
         <ChevronRight size={18} strokeWidth={2.5} />

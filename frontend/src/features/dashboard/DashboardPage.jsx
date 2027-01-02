@@ -213,19 +213,19 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/admin/orders"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-gradient-to-b from-cm-gold-bright to-cm-gold px-4 text-[13px] font-extrabold text-cm-gold-ink no-underline shadow-[0_4px_14px_rgba(0,0,0,0.18)] transition hover:-translate-y-px hover:brightness-105"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-cm-forest bg-cm-forest px-4 text-[13px] font-extrabold text-white no-underline shadow-[0_4px_14px_rgba(0,0,0,0.18)] transition hover:-translate-y-px hover:border-cm-forest-mid hover:bg-cm-forest-mid"
             >
               Live orders <ArrowRight size={15} />
             </Link>
             <Link
               to="/admin/products"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[13px] font-bold text-[#fffdf8] no-underline transition hover:bg-white/18"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-cm-forest bg-cm-forest px-3.5 text-[13px] font-bold text-white no-underline transition hover:border-cm-forest-mid hover:bg-cm-forest-mid"
             >
               <UtensilsCrossed size={14} /> Menu
             </Link>
             <Link
               to="/admin/reports"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[13px] font-bold text-[#fffdf8] no-underline transition hover:bg-white/18"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-cm-forest bg-cm-forest px-3.5 text-[13px] font-bold text-white no-underline transition hover:border-cm-forest-mid hover:bg-cm-forest-mid"
             >
               <BarChart3 size={14} /> Reports
             </Link>
@@ -271,7 +271,7 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setDialog({ title: 'All order sales', filters: {} })}
-          className="flex flex-col rounded-2xl border border-cm-line bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover"
+          className="surface-button flex flex-col rounded-2xl border border-cm-line bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-cm-muted">Total sales</span>
@@ -299,7 +299,7 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setDialog({ title: 'Paid orders', filters: { paymentStatus: 'paid' } })}
-          className="flex flex-col rounded-2xl border border-cm-line bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover"
+          className="surface-button flex flex-col rounded-2xl border border-cm-line bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-cm-muted">Paid collected</span>
@@ -318,7 +318,7 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setDialog({ title: 'Orders with balance due', filters: { view: 'active', paymentStatus: 'due' } })}
-          className={`flex flex-col rounded-2xl border bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
+          className={`surface-button flex flex-col rounded-2xl border bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
             unpaidAmount > 0 ? 'border-[#e4adae]' : 'border-cm-line'
           }`}
         >
@@ -339,7 +339,7 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setDialog({ title: 'All orders', filters: {} })}
-          className="group flex flex-col rounded-2xl border border-cm-line bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:border-cm-green/50 hover:shadow-cm-hover"
+          className="surface-button group flex flex-col rounded-2xl border border-cm-line bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:border-cm-green/50 hover:shadow-cm-hover"
         >
           <div className="flex w-full items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-cm-muted">Total orders</span>
@@ -373,7 +373,7 @@ export default function DashboardPage() {
                 onClick={() =>
                   setDialog({ title: `${capitalize(status)} orders`, filters: { status } })
                 }
-                className={`group flex flex-col gap-2.5 rounded-2xl border border-cm-line bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${meta.border}`}
+                className={`surface-button group flex flex-col gap-2.5 rounded-2xl border border-cm-line bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${meta.border}`}
               >
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className={`grid h-8 w-8 place-items-center rounded-lg ${meta.bg} ${meta.fg}`}>
@@ -505,7 +505,7 @@ export default function DashboardPage() {
                   onClick={() =>
                     setDialog({ title: `${owner.name} orders`, filters: { owner: owner._id } })
                   }
-                  className="group flex flex-col gap-2.5 rounded-xl border border-cm-line bg-cm-canvas/45 p-3.5 text-left transition hover:-translate-y-0.5 hover:border-cm-green/50 hover:bg-white hover:shadow-cm-card"
+                  className="surface-button group flex flex-col gap-2.5 rounded-xl border border-cm-line bg-cm-canvas/45 p-3.5 text-left transition hover:-translate-y-0.5 hover:border-cm-green/50 hover:bg-white hover:shadow-cm-card"
                 >
                   <div className="flex w-full items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2.5">

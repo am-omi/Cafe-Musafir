@@ -306,7 +306,7 @@ export default function OrdersPage() {
         <button
           type="button"
           onClick={() => applyFilters({ status: '' })}
-          className={`flex items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
+          className={`surface-button flex items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
             filters.status === '' ? 'border-cm-green/50 ring-1 ring-cm-green/15' : 'border-cm-line'
           }`}
         >
@@ -324,7 +324,7 @@ export default function OrdersPage() {
         <button
           type="button"
           onClick={() => applyFilters({ status: filters.status === 'pending' ? '' : 'pending' })}
-          className={`flex items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
+          className={`surface-button flex items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
             filters.status === 'pending' ? 'border-[#de2225] ring-1 ring-[#de2225]/25' : 'border-cm-line'
           }`}
         >
@@ -342,7 +342,7 @@ export default function OrdersPage() {
         <button
           type="button"
           onClick={() => applyFilters({ status: filters.status === 'delivered' ? '' : 'delivered' })}
-          className={`flex items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
+          className={`surface-button flex items-center gap-3.5 rounded-2xl border bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
             filters.status === 'delivered' ? 'border-[#8a1f21] ring-1 ring-[#8a1f21]/25' : 'border-cm-line'
           }`}
         >
@@ -360,7 +360,7 @@ export default function OrdersPage() {
         <button
           type="button"
           onClick={() => applyFilters({ view: 'active', status: '' })}
-          className="flex items-center gap-3.5 rounded-2xl border border-cm-line bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover"
+          className="surface-button flex items-center gap-3.5 rounded-2xl border border-cm-line bg-white px-4 py-3.5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover"
         >
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f8f5f5] text-[#9b2628]">
             <WalletCards size={18} />
