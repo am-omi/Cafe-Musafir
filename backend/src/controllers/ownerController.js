@@ -7,7 +7,7 @@ export async function listOwners(_req, res) {
 }
 
 export async function getDashboard(req, res) {
-  res.json(await ownerReportService.getOwnerDashboard(req.ownerId, req.query.search));
+  res.json(await ownerReportService.getOwnerDashboard(req.ownerId, req.query));
 }
 
 export async function getReport(req, res) {

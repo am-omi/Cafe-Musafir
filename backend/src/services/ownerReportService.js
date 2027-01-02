@@ -1,8 +1,9 @@
 import { Order, Owner } from '../models/index.js';
-import { toDateKey } from '../utils/dates.js';
+import { businessDateFilter, toDateKey } from '../utils/dates.js';
 import { HttpError } from '../utils/HttpError.js';
 import { roundMoney } from '../utils/money.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
+import { getActiveBusinessDay } from './businessDayService.js';
 
 const RECENT_ORDER_LIMIT = 100;
 const REPORT_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
@@ -73,8 +74,11 @@ function summarizeOrders(orders) {
   return { summary, daily: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)) };
 }
 
-export async function getOwnerDashboard(ownerId, search = '') {
+export async function getOwnerDashboard(ownerId, { period = 'today', search = '' } = {}) {
+  if (!['today', 'lifetime'].includes(period)) throw new HttpError(400, 'Invalid dashboard period.');
   const owner = await findActiveOwner(ownerId);
+  const businessDay = await getActiveBusinessDay();
+  const dateFilter = period === 'today' ? businessDateFilter(businessDay.activeDate) : {};
   const orderFilter = { 'items.owner': owner._id };
   const normalizedSearch = String(search || '').trim();
   if (normalizedSearch) {
@@ -82,8 +86,9 @@ export async function getOwnerDashboard(ownerId, search = '') {
   }
   const [earningsRows, statusRows, recentOrders] = await Promise.all([
     Order.aggregate([
+      { $match: { status: { $ne: 'cancelled' }, ...dateFilter } },
       { $unwind: '$ownerBreakdown' },
-      { $match: { status: { $ne: 'cancelled' }, 'ownerBreakdown.owner': owner._id } },
+      { $match: { 'ownerBreakdown.owner': owner._id } },
       { $group: {
         _id: null,
         sales: { $sum: '$ownerBreakdown.sales' },
@@ -92,6 +97,7 @@ export async function getOwnerDashboard(ownerId, search = '') {
       } }
     ]),
     Order.aggregate([
+      { $match: dateFilter },
       { $unwind: '$items' },
       { $match: { 'items.owner': owner._id } },
       { $group: { _id: { $ifNull: ['$items.status', 'pending'] }, count: { $sum: 1 } } }
@@ -144,6 +150,7 @@ export async function getOwnerDashboard(ownerId, search = '') {
 
   return {
     owner: { name: owner.name, code: owner.code },
+    period,
     earnings: earningsRows[0] || { sales: 0, paid: 0, unpaid: 0 },
     orderCounts: Object.fromEntries(statusRows.map(({ _id, count }) => [_id, count])),
     orders: recentOrders.map((order) => projectOwnerOrder(order, owner._id))

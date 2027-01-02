@@ -45,7 +45,11 @@ const ORDER_FILTERS = [
 export default function OwnerDashboardPage() {
   const [tokenSearch, setTokenSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
-  const fetchDashboard = useCallback(() => getOwnerDashboard({ search: appliedSearch }), [appliedSearch]);
+  const [period, setPeriod] = useState('today');
+  const fetchDashboard = useCallback(
+    () => getOwnerDashboard({ search: appliedSearch, period }),
+    [appliedSearch, period]
+  );
   const { data, error, loading, reload } = useFetch(fetchDashboard, 'Could not load your owner dashboard.');
   const action = useAction();
   const [activeFilter, setActiveFilter] = useState('all');
@@ -128,6 +132,31 @@ export default function OwnerDashboardPage() {
         </div>
       )}
       <ErrorMessage>{action.error || error}</ErrorMessage>
+      <section className="mb-3 flex flex-wrap items-center justify-between gap-3" aria-label="Sales date filter">
+        <p className="m-0 text-[12px] font-bold uppercase tracking-[0.1em] text-cm-muted">
+          Sales overview · {period === 'today' ? 'Today' : 'Lifetime'}
+        </p>
+        <div className="inline-flex rounded-xl border border-cm-line bg-white p-0.5 shadow-cm-card" role="group" aria-label="Filter sales overview">
+          {[
+            { value: 'today', label: 'Today' },
+            { value: 'lifetime', label: 'Lifetime' }
+          ].map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setPeriod(value)}
+              aria-pressed={period === value}
+              className={`rounded-[9px] border-0 px-3.5 py-1.5 text-[12.5px] font-bold transition ${
+                period === value
+                  ? 'bg-cm-forest text-[#fffdf8] shadow-[0_2px_6px_rgba(62,21,22,0.2)]'
+                  : 'bg-transparent text-cm-ink-soft hover:text-cm-forest'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
       <div className="metric-grid">
         <MetricCard label="Your sales" value={formatMoney(earnings.sales)} type="sales" onClick={() => setActiveFilter('all')} />
         <MetricCard label="Collected" value={formatMoney(earnings.paid)} type="paid" onClick={() => setActiveFilter('paid')} />

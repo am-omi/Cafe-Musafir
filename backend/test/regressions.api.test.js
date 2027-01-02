@@ -118,6 +118,21 @@ test('admin closes the active business date and new orders use the next date', a
   const lifetimeDashboard = await admin('GET', '/api/admin/dashboard?period=lifetime');
   assert.equal(lifetimeDashboard.data.stats.totalOrders, 3);
   assert.equal(lifetimeDashboard.data.stats.totalSales, 200);
+  const ownerTodayDashboard = await app.request('GET', '/api/owner/dashboard', { token: ownerToken });
+  assert.equal(ownerTodayDashboard.data.period, 'today');
+  assert.equal(ownerTodayDashboard.data.earnings.sales, 60);
+  assert.equal(ownerTodayDashboard.data.orders.length, 3);
+  const ownerLifetimeDashboard = await app.request(
+    'GET',
+    '/api/owner/dashboard?period=lifetime',
+    { token: ownerToken }
+  );
+  assert.equal(ownerLifetimeDashboard.data.earnings.sales, 100);
+  assert.equal(ownerLifetimeDashboard.data.orderCounts.pending, 3);
+  assert.equal(
+    (await app.request('GET', '/api/owner/dashboard?period=invalid', { token: ownerToken })).status,
+    400
+  );
   assert.equal((await admin('GET', '/api/admin/orders?period=invalid')).status, 400);
   const { data: report } = await admin(
     'GET',
