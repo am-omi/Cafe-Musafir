@@ -146,7 +146,7 @@ export default function CustomerMenu({
                 <Link
                   to="/review"
                   aria-label="Leave a review"
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-cm-forest bg-cm-forest px-2.5 py-1.5 text-[12.5px] font-semibold text-white no-underline transition hover:border-cm-forest-mid hover:bg-cm-forest-mid hover:text-white min-[421px]:px-3"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-cm-line bg-white px-2.5 py-1.5 text-[12.5px] font-semibold text-cm-ink-soft no-underline transition hover:border-cm-line-strong hover:bg-cm-surface-warm hover:text-cm-forest min-[421px]:px-3"
                 >
                   <MessageSquareHeart size={15} />
                   <span className="hidden min-[421px]:inline">Review</span>

@@ -98,12 +98,12 @@
   gap: 8px;
   text-decoration: none;
   cursor: pointer;
-  color: white;
+  color: var(--brown);
   border-radius: 9px;
   min-height: 42px;
   font-weight: 600;
-  background: var(--green);
-  border: 1px solid var(--green);
+  background: #f5f0f0;
+  border: 1px solid var(--line);
 }
 
 .form-panel label {
@@ -341,8 +341,14 @@
 }
 
 .secondary-button:hover {
-  background: var(--color-cm-forest-mid);
-  border-color: var(--color-cm-forest-mid);
+  background: #efe7e7;
+}
+
+.token-number-highlight {
+  border-radius: 6px;
+  padding: 2px 6px;
+  background: #fff1bd;
+  color: #4d0004;
 }
 
 @layer base {

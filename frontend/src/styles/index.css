@@ -87,16 +87,3 @@
     background-size: 20px 20px;
   }
 }
-
-button:not(.surface-button):not(.metric-card-button):not(.owner-sales-button):not(.sidebar-backdrop) {
-  color: #ffffff;
-  background-color: var(--color-cm-forest);
-  background-image: none;
-  border-color: var(--color-cm-forest);
-}
-
-button:not(.surface-button):not(.metric-card-button):not(.owner-sales-button):not(.sidebar-backdrop):hover:not(:disabled) {
-  color: #ffffff;
-  background-color: var(--color-cm-forest-mid);
-  border-color: var(--color-cm-forest-mid);
-}

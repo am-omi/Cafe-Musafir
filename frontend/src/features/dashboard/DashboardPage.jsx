@@ -219,13 +219,13 @@ export default function DashboardPage() {
             </Link>
             <Link
               to="/admin/products"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-cm-forest bg-cm-forest px-3.5 text-[13px] font-bold text-white no-underline transition hover:border-cm-forest-mid hover:bg-cm-forest-mid"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[13px] font-bold text-[#fffdf8] no-underline transition hover:bg-white/18"
             >
               <UtensilsCrossed size={14} /> Menu
             </Link>
             <Link
               to="/admin/reports"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-cm-forest bg-cm-forest px-3.5 text-[13px] font-bold text-white no-underline transition hover:border-cm-forest-mid hover:bg-cm-forest-mid"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 text-[13px] font-bold text-[#fffdf8] no-underline transition hover:bg-white/18"
             >
               <BarChart3 size={14} /> Reports
             </Link>

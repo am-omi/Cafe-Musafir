@@ -31,9 +31,8 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px 14px;
-  background: var(--color-cm-forest-mid);
-  color: white;
-  border-color: var(--color-cm-forest-mid);
+  background: white;
+  color: var(--brown);
   font: inherit;
   font-weight: 700;
   text-align: left;
@@ -46,22 +45,28 @@
   min-height: 28px;
   place-items: center;
   border-radius: 999px;
-  background: rgba(255,255,255,0.18);
-  color: white;
+  background: #f3eded;
+  color: var(--green);
   font-size: 12px;
 }
 
 .owner-order-filter-button:hover,
 .owner-order-filter-button:focus-visible {
   border-color: #c8a4a5;
-  background: var(--color-cm-forest);
+  background: #faf7f7;
   outline: none;
 }
 
 .owner-order-filter-button.is-active {
   border-color: var(--green);
-  background: var(--color-cm-forest);
+  background: var(--green);
+  color: white;
   box-shadow: 0 0 0 2px rgba(99,35,36,10%);
+}
+
+.owner-order-filter-button.is-active strong {
+  background: rgba(255,255,255,0.18);
+  color: white;
 }
 
 .owner-modal-order-list {

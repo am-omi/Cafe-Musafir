@@ -267,7 +267,7 @@ export default function OrdersPage() {
             title={chimeEnabled ? 'Mute new-order chime' : 'Turn on new-order chime'}
             className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-[12.5px] font-bold transition ${
               chimeEnabled
-                ? 'border-[#e3bfc0] bg-cm-green-soft/80 text-cm-forest hover:bg-cm-green-soft'
+                ? 'border-cm-forest bg-cm-forest text-white hover:bg-cm-forest-mid'
                 : 'border-cm-line bg-white text-cm-muted hover:bg-cm-canvas'
             }`}
           >

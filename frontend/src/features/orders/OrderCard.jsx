@@ -137,7 +137,7 @@ export default function OrderCard({
               title="Click to copy token number"
               className="inline-flex items-center gap-1.5 border-0 bg-transparent p-0 font-display text-[20px] font-bold leading-none tracking-[-0.02em] text-cm-forest transition hover:text-cm-green"
             >
-              <span>Token No. {order.tokenNumber}</span>
+              <span className="token-number-highlight">Token No. {order.tokenNumber}</span>
               {copied ? (
                 <Check size={13} className="text-[#8a1f21]" />
               ) : (
