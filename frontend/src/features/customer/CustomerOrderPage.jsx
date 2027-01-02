@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getErrorMessage } from '../../api/client';
-import { clearSession, getCurrentOrder, placeOrder } from '../../api/orders';
+import { addCustomerOrderNote, clearSession, getCurrentOrder, placeOrder } from '../../api/orders';
 import { getMenu } from '../../api/products';
 import Brand from '../../components/Brand';
 import { MAX_ITEM_QUANTITY } from '../../constants/orders';
@@ -100,7 +100,7 @@ export default function CustomerOrderPage() {
   const openPreview = () => setShowPreview(true);
   const closePreview = () => setShowPreview(false);
 
-  const submitOrder = async () => {
+  const submitOrder = async (note = '') => {
     setSubmitting(true);
     setError('');
     try {
@@ -108,6 +108,7 @@ export default function CustomerOrderPage() {
         {
           qrIdentifier,
           items: cartItems.map(({ product, quantity }) => ({ product: product._id, quantity })),
+          note,
         },
         createIdempotencyKey()
       );
@@ -121,6 +122,12 @@ export default function CustomerOrderPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const addOrderNote = async (message) => {
+    const updated = await addCustomerOrderNote(message);
+    setOrder(updated);
+    return true;
   };
 
   const startNewOrder = () => {
@@ -160,6 +167,7 @@ export default function CustomerOrderPage() {
           <RunningBill
             order={order}
             notification={notification}
+            onAddNote={addOrderNote}
             onStartNewOrder={isClosed ? startNewOrder : undefined}
           />
         </div>

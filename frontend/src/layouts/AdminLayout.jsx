@@ -6,7 +6,7 @@ import PortalLayout from './PortalLayout';
 const LINKS = [
   { path: '/admin', icon: LayoutDashboard, label: 'Dashboard', end: true },
   { path: '/admin/orders', icon: ClipboardList, label: 'Orders' },
-  { path: '/admin/proxy-orders', icon: ClipboardPlus, label: 'Proxy orders' },
+  { path: '/admin/proxy-orders', icon: ClipboardPlus, label: 'Proxy Orders' },
   { path: '/admin/tables', icon: Table2, label: 'Tables & QR' },
   { path: '/admin/products', icon: UtensilsCrossed, label: 'Menu' },
   { path: '/admin/review', icon: QrCode, label: 'Reviews & QR' },

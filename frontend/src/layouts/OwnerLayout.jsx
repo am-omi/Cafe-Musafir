@@ -1,10 +1,11 @@
-import { FileDown, LayoutDashboard } from 'lucide-react';
+import { FileDown, LayoutDashboard, UtensilsCrossed } from 'lucide-react';
 import { getSession } from '../utils/session';
 import PortalLayout from './PortalLayout';
 
 const LINKS = [
-  { path: '/owner', icon: LayoutDashboard, label: 'My dashboard', end: true },
-  { path: '/owner/reports', icon: FileDown, label: 'Sales report' }
+  { path: '/owner', icon: LayoutDashboard, label: 'My Dashboard', end: true },
+  { path: '/owner/menu', icon: UtensilsCrossed, label: 'My Menu' },
+  { path: '/owner/reports', icon: FileDown, label: 'Sales Report' }
 ];
 
 export default function OwnerLayout() {

@@ -268,7 +268,11 @@ export default function DashboardPage() {
 
       {/* Primary KPI Cards */}
       <section className="mb-5 grid grid-cols-2 gap-3.5 xl:grid-cols-4" aria-label="Sales overview">
-        <div className="flex flex-col rounded-2xl border border-cm-line bg-white p-5 shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover">
+        <button
+          type="button"
+          onClick={() => setDialog({ title: 'All order sales', filters: {} })}
+          className="flex flex-col rounded-2xl border border-cm-line bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover"
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-cm-muted">Total sales</span>
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-cm-green-soft text-cm-forest">
@@ -290,9 +294,13 @@ export default function DashboardPage() {
               />
             </div>
           </div>
-        </div>
+        </button>
 
-        <div className="flex flex-col rounded-2xl border border-cm-line bg-white p-5 shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover">
+        <button
+          type="button"
+          onClick={() => setDialog({ title: 'Paid orders', filters: { paymentStatus: 'paid' } })}
+          className="flex flex-col rounded-2xl border border-cm-line bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover"
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12.5px] font-semibold text-cm-muted">Paid collected</span>
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#ddf2e5] text-[#186237]">
@@ -305,10 +313,12 @@ export default function DashboardPage() {
           <p className="m-0 mt-auto pt-3 text-[12px] font-medium text-cm-muted">
             Settled payments recorded
           </p>
-        </div>
+        </button>
 
-        <div
-          className={`flex flex-col rounded-2xl border bg-white p-5 shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
+        <button
+          type="button"
+          onClick={() => setDialog({ title: 'Orders with balance due', filters: { view: 'active', paymentStatus: 'due' } })}
+          className={`flex flex-col rounded-2xl border bg-white p-5 text-left shadow-cm-card transition hover:-translate-y-0.5 hover:shadow-cm-hover ${
             unpaidAmount > 0 ? 'border-[#ecd7a4]' : 'border-cm-line'
           }`}
         >
@@ -324,7 +334,7 @@ export default function DashboardPage() {
           <p className="m-0 mt-auto pt-3 text-[12px] font-medium text-cm-muted">
             {unpaidAmount > 0 ? 'Pending table settlements' : 'All balances cleared'}
           </p>
-        </div>
+        </button>
 
         <button
           type="button"

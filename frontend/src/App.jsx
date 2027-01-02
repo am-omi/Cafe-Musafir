@@ -9,6 +9,7 @@ import OrdersPage from './features/orders/OrdersPage';
 import ProxyOrderMenuPage from './features/orders/ProxyOrderMenuPage';
 import ProxyOrdersPage from './features/orders/ProxyOrdersPage';
 import OwnerDashboardPage from './features/owner/OwnerDashboardPage';
+import OwnerMenuPage from './features/owner/OwnerMenuPage';
 import OwnerReportPage from './features/owner/OwnerReportPage';
 import ProductsPage from './features/products/ProductsPage';
 import ReportsPage from './features/reports/ReportsPage';
@@ -42,6 +43,7 @@ export default function App() {
 
         <Route path="/owner" element={<ProtectedRoute role={ROLES.OWNER}><OwnerLayout /></ProtectedRoute>}>
           <Route index element={<OwnerDashboardPage />} />
+          <Route path="menu" element={<OwnerMenuPage />} />
           <Route path="reports" element={<OwnerReportPage />} />
         </Route>
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getErrorMessage } from '../../api/client';
-import { clearSession, getCurrentOrder, placeOrder } from '../../api/orders';
+import { addCustomerOrderNote, clearSession, getCurrentOrder, placeOrder } from '../../api/orders';
 import { getPublicMenu } from '../../api/products';
 import Brand from '../../components/Brand';
 import { MAX_ITEM_QUANTITY } from '../../constants/orders';
@@ -85,12 +85,12 @@ export default function PublicMenuPage() {
   const openPreview = () => setShowPreview(true);
   const closePreview = () => setShowPreview(false);
 
-  const submitOrder = async () => {
+  const submitOrder = async (note = '') => {
     setSubmitting(true);
     setError('');
     try {
       const result = await placeOrder(
-        { items: cartItems.map(({ product, quantity }) => ({ product: product._id, quantity })) },
+        { items: cartItems.map(({ product, quantity }) => ({ product: product._id, quantity })), note },
         createIdempotencyKey()
       );
       setOrder(result);
@@ -102,6 +102,12 @@ export default function PublicMenuPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const addOrderNote = async (message) => {
+    const updated = await addCustomerOrderNote(message);
+    setOrder(updated);
+    return true;
   };
 
   const startNewOrder = () => {
@@ -139,6 +145,7 @@ export default function PublicMenuPage() {
         <RunningBill
           order={order}
           notification={notification}
+          onAddNote={addOrderNote}
           onStartNewOrder={isClosed ? startNewOrder : undefined}
         />
       )}

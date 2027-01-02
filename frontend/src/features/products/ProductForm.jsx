@@ -9,6 +9,7 @@ const EMPTY_FORM = {
   category: '',
   owner: '',
   imageUrl: '',
+  menuOrder: '',
 };
 
 /** `onSave` must resolve to true when the product was saved. */
@@ -29,6 +30,7 @@ export default function ProductForm({
           category: product.category,
           owner: product.owner?._id || product.owner || '',
           imageUrl: product.imageUrl || '',
+          menuOrder: product.menuOrder ?? 0,
         }
       : EMPTY_FORM
   );
@@ -58,6 +60,7 @@ export default function ProductForm({
         category: form.category.trim(),
         imageUrl: trimmedUrl,
         price: Number(form.price),
+        menuOrder: form.menuOrder === '' ? undefined : Number(form.menuOrder),
         owner,
         active: product ? product.active : true,
       });
@@ -211,6 +214,20 @@ export default function ProductForm({
             </datalist>
           </label>
         </div>
+
+        <label className={labelClass}>
+          <span>Customer menu sequence <span className="font-medium text-cm-muted">(lower numbers appear first)</span></span>
+          <input
+            name="menuOrder"
+            type="number"
+            min="0"
+            step="1"
+            value={form.menuOrder}
+            onChange={updateField}
+            placeholder="Assigned automatically for new items"
+            className={`${inputClass} tabular-nums`}
+          />
+        </label>
 
         <label className={labelClass}>
           <span>Owner</span>

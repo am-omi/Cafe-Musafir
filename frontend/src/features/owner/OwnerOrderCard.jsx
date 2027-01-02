@@ -1,4 +1,5 @@
 import StatusBadge from '../../components/StatusBadge';
+import OrderNotes from '../../components/OrderNotes';
 import { formatDateTime, formatMoney } from '../../utils/format';
 
 const ITEM_STATUS_LABELS = {
@@ -15,7 +16,7 @@ const NEXT_STATUS = {
   ready: 'Mark served'
 };
 
-export default function OwnerOrderCard({ order, onAdvanceItem }) {
+export default function OwnerOrderCard({ order, onAdvanceItem, onAddNote }) {
   return (
     <article className="order-card">
       <div className="order-card-head">
@@ -50,6 +51,14 @@ export default function OwnerOrderCard({ order, onAdvanceItem }) {
       <div className="owner-order-foot">
         <span>Payment: {order.paymentStatus.replace('_', ' ')}</span>
         <strong>Your sales: {formatMoney(order.sales)}</strong>
+      </div>
+      <div className="mt-3">
+        <OrderNotes
+          notes={order.notes}
+          onSubmit={(message) => onAddNote(order, message)}
+          disabled={order.status === 'cancelled' || order.orderStatus === 'closed'}
+          presentation="popup"
+        />
       </div>
     </article>
   );

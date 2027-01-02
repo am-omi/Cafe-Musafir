@@ -431,6 +431,7 @@ export default function ProductsPage() {
                     <th className="py-3 pl-5 pr-3">Item</th>
                     <th className="px-3 py-3">Category</th>
                     <th className="px-3 py-3">Owner</th>
+                    <th className="px-3 py-3 text-right">Menu order</th>
                     <th className="px-3 py-3 text-right">Price</th>
                     <th className="px-3 py-3">Status</th>
                     <th className="py-3 pl-3 pr-5 text-right">Actions</th>
@@ -494,6 +495,10 @@ export default function ProductsPage() {
                         {/* Owner */}
                         <td className="whitespace-nowrap px-3 py-2.5 text-[13px] font-medium text-cm-ink-soft">
                           {product.owner?.name || '—'}
+                        </td>
+
+                        <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums text-cm-muted">
+                          {product.menuOrder ?? '—'}
                         </td>
 
                         {/* Price */}

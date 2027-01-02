@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Loader2, Minus, Plus, Receipt, X } from 'lucide-react';
 import { formatMoney } from '../../utils/format';
 import { getCategoryMeta } from './categoryMeta';
@@ -15,6 +15,7 @@ export default function OrderPreview({
 }) {
   const total = items.reduce((sum, { product, quantity }) => sum + product.price * quantity, 0);
   const totalCount = items.reduce((sum, { quantity }) => sum + quantity, 0);
+  const [note, setNote] = useState('');
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -133,6 +134,17 @@ export default function OrderPreview({
               </div>
             );
           })}
+          <label className="mt-3 grid gap-1.5 text-[12px] font-bold text-cm-ink-soft">
+            Note for the cafe <span className="font-medium text-cm-muted">(optional, shared with staff)</span>
+            <textarea
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              maxLength={500}
+              rows={3}
+              placeholder="Special requests or a message for the team…"
+              className="w-full resize-y rounded-xl border border-cm-line bg-cm-canvas/45 px-3 py-2 text-[13px] font-medium text-cm-ink outline-none focus:border-cm-green focus:bg-white"
+            />
+          </label>
         </div>
 
         <footer className="shrink-0 border-t border-cm-line bg-[#fbf9f5] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-3.5 sm:pb-5">
@@ -158,7 +170,7 @@ export default function OrderPreview({
             </button>
             <button
               type="button"
-              onClick={onConfirm}
+              onClick={() => onConfirm(note)}
               disabled={submitting || items.length === 0}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[13px] border-0 bg-gradient-to-br from-cm-forest to-cm-green px-5 font-bold text-[#fffdf8] shadow-[0_6px_18px_rgba(21,62,45,0.24)] transition enabled:hover:brightness-105"
             >

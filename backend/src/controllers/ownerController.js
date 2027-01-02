@@ -7,11 +7,15 @@ export async function listOwners(_req, res) {
 }
 
 export async function getDashboard(req, res) {
-  res.json(await ownerReportService.getOwnerDashboard(req.ownerId));
+  res.json(await ownerReportService.getOwnerDashboard(req.ownerId, req.query.search));
 }
 
 export async function getReport(req, res) {
   res.json(await ownerReportService.getOwnerReport(req.ownerId));
+}
+
+export async function listProducts(req, res) {
+  res.json(await ownerService.listOwnerProducts(req.ownerId));
 }
 
 export async function updateItemStatus(req, res) {
@@ -22,4 +26,16 @@ export async function updateItemStatus(req, res) {
     req.body.status
   );
   res.json(ownerReportService.projectOwnerOrder(order, req.ownerId));
+}
+
+export async function addOrderNote(req, res) {
+  const order = await orderService.appendOrderNote(req.params.orderId, req.body.message, {
+    role: 'owner',
+    id: req.ownerId
+  });
+  res.json(ownerReportService.projectOwnerOrder(order, req.ownerId));
+}
+
+export async function setProductActive(req, res) {
+  res.json(await ownerService.setProductActive(req.params.productId, req.ownerId, req.body.active));
 }

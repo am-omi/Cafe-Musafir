@@ -5,11 +5,13 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Plus,
   Table2,
   WalletCards,
   XCircle,
 } from 'lucide-react';
 import { formatMoney, formatTime } from '../../utils/format';
+import OrderNotes from '../../components/OrderNotes';
 
 const STATUS_STYLE = {
   pending: {
@@ -94,6 +96,8 @@ export default function OrderCard({
   onMarkPaid,
   onNotify,
   onCancelItem,
+  onAddItems,
+  onAddNote,
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -233,6 +237,23 @@ export default function OrderCard({
             </span>
           )}
         </div>
+
+        {onAddItems && order.orderStatus !== 'closed' && order.status !== 'cancelled' && (
+          <button
+            type="button"
+            onClick={() => onAddItems(order)}
+            className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-cm-line bg-white px-3 text-xs font-bold text-cm-forest transition hover:bg-cm-green-soft"
+          >
+            <Plus size={13} /> Add customer-requested items
+          </button>
+        )}
+
+        <OrderNotes
+          notes={order.notes}
+          onSubmit={onAddNote ? (message) => onAddNote(order, message) : undefined}
+          disabled={order.status === 'cancelled' || order.orderStatus === 'closed'}
+          presentation="popup"
+        />
 
         <div className="flex flex-col gap-2">
           {canMarkPaid ? (

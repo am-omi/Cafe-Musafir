@@ -1,11 +1,11 @@
 import { Order, Owner, Product, Table } from '../models/index.js';
 import { HttpError } from '../utils/HttpError.js';
 
-const EDITABLE_FIELDS = ['name', 'description', 'price', 'category', 'owner', 'imageUrl', 'active'];
+const EDITABLE_FIELDS = ['name', 'description', 'price', 'category', 'owner', 'imageUrl', 'menuOrder', 'active'];
 
 const findProducts = (filter) => Product.find(filter)
   .populate('owner', 'name code')
-  .sort({ category: 1, name: 1 });
+  .sort({ menuOrder: 1, category: 1, name: 1 });
 
 export const listActiveProducts = () => findProducts({ active: true });
 
@@ -20,11 +20,22 @@ export async function getTableMenu(qrIdentifier) {
   };
 }
 
-export async function createProduct({ name, description, price, category, owner: ownerId, imageUrl, active }) {
+export async function createProduct({
+  name, description, price, category, owner: ownerId, imageUrl, menuOrder, active
+}) {
   const owner = await Owner.findById(ownerId);
   if (!owner) throw new HttpError(400, 'A valid owner is required');
   if (!name?.trim() || !category?.trim() || Number(price) < 0) {
     throw new HttpError(400, 'Name, category and valid price are required');
+  }
+  const lastProduct = menuOrder === undefined || menuOrder === ''
+    ? await Product.findOne().sort({ menuOrder: -1 }).select('menuOrder').lean()
+    : null;
+  const nextMenuOrder = menuOrder === undefined || menuOrder === ''
+    ? (lastProduct?.menuOrder || 0) + 1
+    : Number(menuOrder);
+  if (!Number.isInteger(nextMenuOrder) || nextMenuOrder < 0) {
+    throw new HttpError(400, 'Menu sequence must be a non-negative whole number');
   }
   return Product.create({
     name: name.trim(),
@@ -33,6 +44,7 @@ export async function createProduct({ name, description, price, category, owner:
     category: category.trim(),
     owner: owner._id,
     imageUrl: imageUrl || '',
+    menuOrder: nextMenuOrder,
     active: active !== false
   });
 }
@@ -41,6 +53,11 @@ export async function updateProduct(id, input) {
   const updates = Object.fromEntries(
     EDITABLE_FIELDS.filter((field) => input[field] !== undefined).map((field) => [field, input[field]])
   );
+  if (updates.menuOrder !== undefined
+    && (!Number.isInteger(Number(updates.menuOrder)) || Number(updates.menuOrder) < 0)) {
+    throw new HttpError(400, 'Menu sequence must be a non-negative whole number');
+  }
+  if (updates.menuOrder !== undefined) updates.menuOrder = Number(updates.menuOrder);
   if (updates.owner && !(await Owner.exists({ _id: updates.owner }))) throw new HttpError(400, 'Invalid owner');
 
   const product = await Product

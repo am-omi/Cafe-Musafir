@@ -2,6 +2,7 @@ import { Order, Owner } from '../models/index.js';
 import { toDateKey } from '../utils/dates.js';
 import { HttpError } from '../utils/HttpError.js';
 import { roundMoney } from '../utils/money.js';
+import { escapeRegex } from '../utils/escapeRegex.js';
 
 const RECENT_ORDER_LIMIT = 100;
 const REPORT_PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
@@ -31,9 +32,11 @@ export function projectOwnerOrder(order, ownerId) {
     tableName: order.tableName || order.table?.name || '',
     tableNumber: order.tableNumber,
     status: order.status,
+    orderStatus: order.orderStatus,
     paymentStatus: order.paymentStatus,
     createdAt: order.createdAt,
     businessDate: order.businessDate,
+    notes: order.notes || [],
     items,
     sales,
     paid,
@@ -68,8 +71,13 @@ function summarizeOrders(orders) {
   return { summary, daily: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)) };
 }
 
-export async function getOwnerDashboard(ownerId) {
+export async function getOwnerDashboard(ownerId, search = '') {
   const owner = await findActiveOwner(ownerId);
+  const orderFilter = { 'items.owner': owner._id };
+  const normalizedSearch = String(search || '').trim();
+  if (normalizedSearch) {
+    orderFilter.tokenNumber = { $regex: escapeRegex(normalizedSearch.replace(/^#/, '')), $options: 'i' };
+  }
   const [earningsRows, statusRows, recentOrders] = await Promise.all([
     Order.aggregate([
       { $unwind: '$ownerBreakdown' },
@@ -86,7 +94,7 @@ export async function getOwnerDashboard(ownerId) {
       { $match: { 'items.owner': owner._id } },
       { $group: { _id: { $ifNull: ['$items.status', 'pending'] }, count: { $sum: 1 } } }
     ]),
-    Order.find({ 'items.owner': owner._id }).sort({ createdAt: -1 }).limit(RECENT_ORDER_LIMIT).lean()
+    Order.find(orderFilter).sort({ createdAt: -1 }).limit(RECENT_ORDER_LIMIT).lean()
   ]);
 
   return {

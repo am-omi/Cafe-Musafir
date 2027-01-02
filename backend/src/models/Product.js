@@ -9,6 +9,7 @@ const productSchema = new Schema({
   category: { type: String, required: true, trim: true },
   owner: { type: Schema.Types.ObjectId, ref: 'Owner', required: true, index: true },
   imageUrl: { type: String, default: '' },
+  menuOrder: { type: Number, default: 0, min: 0 },
   active: { type: Boolean, default: true }
 }, { timestamps: true });
 

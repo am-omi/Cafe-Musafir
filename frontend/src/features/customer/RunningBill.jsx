@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Brand from '../../components/Brand';
+import OrderNotes from '../../components/OrderNotes';
 import { formatMoney } from '../../utils/format';
 import { downloadOrderReceiptPng } from './receiptImage';
 
@@ -124,7 +125,7 @@ function OrderProgress({ status }) {
   );
 }
 
-export default function RunningBill({ order, notification, onStartNewOrder }) {
+export default function RunningBill({ order, notification, onStartNewOrder, onAddNote }) {
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -310,6 +311,12 @@ export default function RunningBill({ order, notification, onStartNewOrder }) {
                 })}
               </div>
             </section>
+          )}
+
+          {(order.notes?.length > 0 || !isClosed) && (
+            <div className="mt-3 text-left">
+              <OrderNotes notes={order.notes} onSubmit={!isClosed && !isCancelled ? onAddNote : undefined} disabled={isClosed || isCancelled} />
+            </div>
           )}
 
           {showDetails && (

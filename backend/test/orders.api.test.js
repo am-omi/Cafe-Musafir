@@ -106,6 +106,9 @@ test('admins can filter orders', async () => {
   const order = await placeOrder();
   const search = await admin('GET', `/api/admin/orders?search=${order.tokenNumber.toLowerCase()}`);
   assert.deepEqual(search.data.map(({ _id }) => _id), [order._id]);
+  const due = await admin('GET', '/api/admin/orders?paymentStatus=due');
+  assert.ok(due.data.some(({ _id }) => _id === order._id));
+  assert.equal((await admin('GET', '/api/admin/orders?paymentStatus=invalid')).status, 400);
   assert.equal((await admin('GET', '/api/admin/orders?table=99')).data.length, 0);
   assert.ok((await admin('GET', `/api/admin/orders?owner=${app.fixtures.ownerOne._id}`)).data.length > 0);
   assert.equal((await admin('GET', '/api/admin/orders?owner=nope')).status, 400);
@@ -268,4 +271,81 @@ test('dashboards and reports agree on totals and exclude cancelled orders', asyn
   assert.equal(ownerReport.summary.sales, ownerRow.sales);
   assert.equal(ownerReport.summary.orders, stats.totalOrders);
   assert.ok(ownerReport.orders.every(({ items }) => items.every(({ name }) => name === 'Tea')));
+});
+
+test('customers, admins, and owners can share notes on an open order', async () => {
+  const order = await placeOrder({ note: 'No sugar, please.' });
+  assert.deepEqual(order.notes.map(({ role, message }) => [role, message]), [
+    ['customer', 'No sugar, please.']
+  ]);
+
+  const customerNote = await app.request('POST', '/api/orders/current/notes', {
+    body: { message: 'Please bring water too.' },
+    headers: { 'X-Order-Session': order.sessionToken }
+  });
+  assert.equal(customerNote.status, 200);
+  assert.equal(customerNote.data.notes.length, 2);
+
+  const adminNote = await admin('POST', `/api/admin/orders/${order._id}/notes`, { message: 'Noted.' });
+  assert.equal(adminNote.status, 200);
+  assert.deepEqual(adminNote.data.notes.map(({ role }) => role), ['customer', 'customer', 'admin']);
+
+  const ownerNote = await app.request('POST', `/api/owner/orders/${order._id}/notes`, {
+    body: { message: 'Tea is being prepared.' },
+    token: ownerToken
+  });
+  assert.equal(ownerNote.status, 200);
+  assert.deepEqual(ownerNote.data.notes.map(({ role }) => role), ['customer', 'customer', 'admin', 'owner']);
+  assert.equal((await admin('POST', `/api/admin/orders/${order._id}/notes`, { message: '   ' })).status, 400);
+  assert.equal((await app.request('POST', '/api/orders/current/notes', {
+    body: { message: 'No session' }
+  })).status, 401);
+});
+
+test('admins can add requested items and owners can search their own orders and hide products', async () => {
+  const order = await placeOrder();
+  const added = await admin('POST', `/api/admin/orders/${order._id}/items`, {
+    items: [{ product: app.fixtures.tea._id, quantity: 1 }]
+  });
+  assert.equal(added.status, 200);
+  assert.equal(added.data.totalAmount, 110);
+  assert.equal(added.data.items.find(({ name }) => name === 'Tea').quantity, 3);
+  assert.equal(added.data.items.find(({ name }) => name === 'Tea').status, 'pending');
+
+  const search = await app.request('GET', `/api/owner/dashboard?search=${order.tokenNumber}`, { token: ownerToken });
+  assert.ok(search.data.orders.some(({ id }) => id === order._id));
+  const noMatch = await app.request('GET', '/api/owner/dashboard?search=not-a-token', { token: ownerToken });
+  assert.equal(noMatch.data.orders.length, 0);
+
+  const hidden = await app.request('PATCH', `/api/owner/products/${app.fixtures.tea._id}/active`, {
+    body: { active: false },
+    token: ownerToken
+  });
+  assert.equal(hidden.status, 200);
+  assert.equal(hidden.data.active, false);
+  assert.equal((await app.request('PATCH', `/api/owner/products/${app.fixtures.tea._id}/active`, {
+    body: { active: true },
+    token: adminToken
+  })).status, 403);
+  assert.equal((await app.request('GET', '/api/products')).data.some(({ _id }) => _id === app.fixtures.tea._id), false);
+  await app.request('PATCH', `/api/owner/products/${app.fixtures.tea._id}/active`, {
+    body: { active: true },
+    token: ownerToken
+  });
+});
+
+test('owner menu only lists products assigned to the authenticated owner', async () => {
+  const products = await app.request('GET', '/api/owner/products', { token: ownerToken });
+  assert.equal(products.status, 200);
+  assert.deepEqual(products.data.map(({ _id }) => _id), [String(app.fixtures.tea._id)]);
+  assert.equal((await admin('GET', '/api/owner/products')).status, 403);
+  assert.equal((await app.request('GET', '/api/owner/products')).status, 401);
+});
+
+test('admins can set the order customers see products in', async () => {
+  await admin('PATCH', `/api/products/${app.fixtures.tea._id}`, { menuOrder: 2 });
+  await admin('PATCH', `/api/products/${app.fixtures.fuska._id}`, { menuOrder: 1 });
+  const products = await app.request('GET', '/api/products');
+  assert.deepEqual(products.data.map(({ name }) => name), ['Fuska', 'Tea']);
+  assert.equal((await admin('PATCH', `/api/products/${app.fixtures.tea._id}`, { menuOrder: -1 })).status, 400);
 });

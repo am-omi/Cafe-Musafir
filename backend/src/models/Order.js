@@ -3,6 +3,13 @@ import { BILL_STATUSES, ORDER_ITEM_STATUSES, ORDER_STATUSES, PAYMENT_METHODS, PA
 
 const { Schema } = mongoose;
 
+const orderNoteSchema = new Schema({
+  role: { type: String, enum: ['customer', 'admin', 'owner'], required: true },
+  authorName: { type: String, required: true },
+  message: { type: String, required: true, maxlength: 500 },
+  createdAt: { type: Date, default: Date.now }
+}, { _id: false });
+
 // Names and prices are copied so later menu changes never alter past orders.
 const orderItemSchema = new Schema({
   product: { type: Schema.Types.ObjectId, ref: 'Product', required: true },
@@ -38,6 +45,7 @@ const orderSchema = new Schema({
   tableName: { type: String },
   tableNumber: { type: String },
   items: { type: [orderItemSchema], required: true, validate: (items) => items.length > 0 },
+  notes: { type: [orderNoteSchema], default: [] },
   ownerBreakdown: { type: [ownerBreakdownSchema], default: [] },
   totalAmount: { type: Number, required: true, min: 0 },
   paidAmount: { type: Number, default: 0, min: 0 },

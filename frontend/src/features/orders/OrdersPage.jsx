@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import {
   getOrders,
+  addAdminOrderNote,
+  addItemsToOrder,
   cancelAdminOrderItem,
   markOrderPaid,
   notifyCustomer,
@@ -24,10 +26,11 @@ import ErrorMessage from '../../components/ErrorMessage';
 import { ORDER_STATUSES } from '../../constants/orders';
 import { useAction } from '../../hooks/useAction';
 import { useFetch } from '../../hooks/useFetch';
-import { capitalize, formatMoney } from '../../utils/format';
+import { formatMoney } from '../../utils/format';
 import { getToken } from '../../utils/session';
 import { createSocket } from '../../utils/socket';
 import OrderActionModal from './OrderActionModal';
+import OrderAddItemsModal from './OrderAddItemsModal';
 import { playNewOrderChime } from './orderChime';
 import OrderCard from './OrderCard';
 
@@ -151,7 +154,7 @@ export default function OrdersPage() {
     setFilters({ search: '', status: '', table: '', view: 'active' });
   };
 
-  const handleModalConfirm = async ({ amount, method, message }) => {
+  const handleModalConfirm = async ({ amount, method, message, items = [] }) => {
     const { type, order } = modal;
     if (type === 'markPaid') {
       const ok = await action.run(
@@ -185,7 +188,28 @@ export default function OrdersPage() {
       if (ok) showToast(`${modal.item.name} cancelled from Token No. ${order.tokenNumber}`);
       return ok;
     }
+    if (type === 'addItems') {
+      const ok = await action.run(
+        () => addItemsToOrder(order._id, items),
+        'Could not add items to the order.'
+      );
+      if (ok) {
+        setModal(null);
+        showToast(`Items added to Token No. ${order.tokenNumber}`);
+        reload();
+      }
+      return ok;
+    }
     return false;
+  };
+
+  const addNote = async (order, message) => {
+    const ok = await action.run(
+      () => addAdminOrderNote(order._id, message),
+      'Could not add this order note.'
+    );
+    if (ok) reload();
+    return ok;
   };
 
   const isLoading = orders.loading && orderList.length === 0;
@@ -555,17 +579,28 @@ export default function OrdersPage() {
               onMarkPaid={(item) => setModal({ type: 'markPaid', order: item })}
               onNotify={(item) => setModal({ type: 'notify', order: item })}
               onCancelItem={(itemOrder, item) => setModal({ type: 'cancelItem', order: itemOrder, item })}
+              onAddItems={(itemOrder) => setModal({ type: 'addItems', order: itemOrder })}
+              onAddNote={addNote}
             />
           ))}
         </div>
       )}
 
       {modal && (
-        <OrderActionModal
-          modal={modal}
-          onClose={() => setModal(null)}
-          onConfirm={handleModalConfirm}
-        />
+        modal.type === 'addItems' ? (
+          <OrderAddItemsModal
+            order={modal.order}
+            onClose={() => setModal(null)}
+            onConfirm={(items) => handleModalConfirm({ items })}
+            actionError={action.error}
+          />
+        ) : (
+          <OrderActionModal
+            modal={modal}
+            onClose={() => setModal(null)}
+            onConfirm={handleModalConfirm}
+          />
+        )
       )}
     </div>
   );

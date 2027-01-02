@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
-import { updateOwnerItemStatus } from '../../api/orders';
+import { useCallback, useEffect, useState } from 'react';
+import { RefreshCw, Search } from 'lucide-react';
+import { addOwnerOrderNote, updateOwnerItemStatus } from '../../api/orders';
 import { getOwnerDashboard } from '../../api/reports';
 import ErrorMessage from '../../components/ErrorMessage';
 import MetricCard from '../../components/MetricCard';
@@ -25,11 +25,27 @@ const ORDER_FILTERS = [
     label: 'Cancelled',
     matches: (order) => order.status === 'cancelled' || order.items.some((item) => item.status === 'cancelled')
   },
+  {
+    key: 'served',
+    label: 'Served',
+    matches: (order) => order.items.some((item) => item.status === 'delivered')
+      && order.items.every((item) => ['delivered', 'cancelled'].includes(item.status || 'pending'))
+  },
+  { key: 'paid', label: 'Paid', matches: (order) => order.paymentStatus === 'paid' },
+  {
+    key: 'due',
+    label: 'Due',
+    matches: (order) => order.status !== 'cancelled'
+      && ['unpaid', 'partially_paid'].includes(order.paymentStatus)
+  },
   { key: 'all', label: 'All', matches: () => true }
 ];
 
 export default function OwnerDashboardPage() {
-  const { data, error, loading, reload } = useFetch(getOwnerDashboard, 'Could not load your owner dashboard.');
+  const [tokenSearch, setTokenSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const fetchDashboard = useCallback(() => getOwnerDashboard({ search: appliedSearch }), [appliedSearch]);
+  const { data, error, loading, reload } = useFetch(fetchDashboard, 'Could not load your owner dashboard.');
   const action = useAction();
   const [activeFilter, setActiveFilter] = useState('all');
 
@@ -52,6 +68,15 @@ export default function OwnerDashboardPage() {
     if (succeeded) reload();
   };
 
+  const addNote = async (order, message) => {
+    const succeeded = await action.run(
+      () => addOwnerOrderNote(order.id, message),
+      'Could not add this order note.'
+    );
+    if (succeeded) reload();
+    return succeeded;
+  };
+
   if (!data) {
     return (
       <div className="page">
@@ -64,7 +89,8 @@ export default function OwnerDashboardPage() {
   const itemsToServe = orders.reduce((total, order) => total + order.items.filter(
     (item) => !['delivered', 'cancelled'].includes(item.status || 'pending')
   ).length, 0);
-  const selectedFilter = ORDER_FILTERS.find(({ key }) => key === activeFilter) || ORDER_FILTERS[2];
+  const selectedFilter = ORDER_FILTERS.find(({ key }) => key === activeFilter)
+    || ORDER_FILTERS.find(({ key }) => key === 'all');
   const filteredOrders = orders.filter(selectedFilter.matches);
 
   return (
@@ -80,16 +106,42 @@ export default function OwnerDashboardPage() {
       </PageHeading>
       <ErrorMessage>{action.error || error}</ErrorMessage>
       <div className="metric-grid">
-        <MetricCard label="Your sales" value={formatMoney(earnings.sales)} type="sales" />
-        <MetricCard label="Collected" value={formatMoney(earnings.paid)} type="paid" />
-        <MetricCard label="Unpaid" value={formatMoney(earnings.unpaid)} type="unpaid" />
-        <MetricCard label="Items to serve" value={itemsToServe} type="orders" />
+        <MetricCard label="Your sales" value={formatMoney(earnings.sales)} type="sales" onClick={() => setActiveFilter('all')} />
+        <MetricCard label="Collected" value={formatMoney(earnings.paid)} type="paid" onClick={() => setActiveFilter('paid')} />
+        <MetricCard label="Unpaid" value={formatMoney(earnings.unpaid)} type="unpaid" onClick={() => setActiveFilter('due')} />
+        <MetricCard label="Items to serve" value={itemsToServe} type="orders" onClick={() => setActiveFilter('pending')} />
       </div>
       <section className="panel owner-orders-panel">
         <div className="owner-orders-heading">
           <h2>Order activity</h2>
           <p>Review your orders and update each food item status below.</p>
         </div>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setAppliedSearch(tokenSearch.trim());
+          }}
+          className="relative my-3 flex max-w-[500px] items-center gap-2"
+        >
+          <Search size={15} className="pointer-events-none absolute left-3 text-cm-muted" />
+          <input
+            type="search"
+            value={tokenSearch}
+            onChange={(event) => {
+              setTokenSearch(event.target.value);
+              if (!event.target.value) setAppliedSearch('');
+            }}
+            placeholder="Search by token number…"
+            aria-label="Search owner orders by token number"
+            className="min-h-10 w-full rounded-xl border border-cm-line bg-white pl-9 pr-3 text-[13px] outline-none focus:border-cm-green"
+          />
+          <button
+            type="submit"
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border-0 bg-cm-forest px-3 text-xs font-bold text-white hover:bg-cm-forest-mid"
+          >
+            <Search size={13} /> Search
+          </button>
+        </form>
         <div className="owner-order-filter-buttons">
           {ORDER_FILTERS.map((filter) => (
             <button
@@ -107,7 +159,7 @@ export default function OwnerDashboardPage() {
         {filteredOrders.length ? (
           <div className="owner-order-list">
             {filteredOrders.map((order) => (
-              <OwnerOrderCard key={order.id} order={order} onAdvanceItem={advanceItem} />
+              <OwnerOrderCard key={order.id} order={order} onAdvanceItem={advanceItem} onAddNote={addNote} />
             ))}
           </div>
         ) : <p className="empty-state">No {selectedFilter.label.toLowerCase()} orders for your items.</p>}

@@ -9,6 +9,6 @@ export const getAdminReport = (filters) => getData('/admin/reports', filters);
 
 export const getOwners = () => getData('/owners');
 
-export const getOwnerDashboard = () => getData('/owner/dashboard');
+export const getOwnerDashboard = (filters) => getData('/owner/dashboard', filters);
 
 export const getOwnerReport = () => getData('/owner/reports');

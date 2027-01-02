@@ -18,14 +18,16 @@ export default function PortalLayout({ links, children }) {
     <div className="admin-shell">
       <aside className={open ? 'sidebar sidebar--open' : 'sidebar'}>
         <Brand />
-        <nav>
-          {links.map(({ path, icon: Icon, label, end }) => (
-            <NavLink key={path} to={path} end={end} onClick={() => setOpen(false)}>
-              <Icon size={18} /> {label}
-            </NavLink>
-          ))}
-        </nav>
-        <button className="logout-button" onClick={logout}><LogOut size={18} /> Log out</button>
+        <div className="sidebar-menu">
+          <nav aria-label="Portal navigation">
+            {links.map(({ path, icon: Icon, label, end }) => (
+              <NavLink key={path} to={path} end={end} onClick={() => setOpen(false)}>
+                <Icon size={18} /> {label}
+              </NavLink>
+            ))}
+          </nav>
+          <button className="logout-button" onClick={logout}><LogOut size={18} /> Log out</button>
+        </div>
       </aside>
       <main className="admin-main">
         <header className="admin-topbar">

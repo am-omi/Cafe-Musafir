@@ -37,6 +37,25 @@ export async function createProxyOrder(req, res) {
   res.status(201).json(await orderService.createProxyOrder(req.body));
 }
 
+export async function addItems(req, res) {
+  res.json(await orderService.addItemsToOrder(req.params.id, req.body.items));
+}
+
+export async function addAdminNote(req, res) {
+  res.json(await orderService.appendOrderNote(req.params.id, req.body.message, {
+    role: 'admin',
+    id: req.adminId
+  }));
+}
+
+export async function addCustomerNote(req, res) {
+  const currentOrder = await orderService.getCurrentOrder(req.get(SESSION_HEADER));
+  const order = await orderService.appendOrderNote(currentOrder._id, req.body.message, {
+    role: 'customer'
+  });
+  res.json(orderService.toCustomerOrder(order));
+}
+
 export async function cancelItem(req, res) {
   res.json(await orderService.cancelOrderItem(req.params.id, req.params.productId));
 }

@@ -45,6 +45,11 @@ export async function placeOrder(body, idempotencyKey) {
   return data;
 }
 
+export const addCustomerOrderNote = (message) =>
+  client.post('/orders/current/notes', { message }, {
+    headers: { [SESSION_HEADER]: getSessionToken() }
+  }).then(({ data }) => data);
+
 export const getOrderByReference = (customerReference) =>
   client.get(`/orders/${customerReference}`).then(({ data }) => data);
 
@@ -53,6 +58,18 @@ export const getOrderTokenUrl = (customerReference) =>
 
 export const getOrders = (params) =>
   client.get('/admin/orders', { params }).then(({ data }) => data);
+
+export const addItemsToOrder = (orderId, items) =>
+  client.post(`/admin/orders/${orderId}/items`, { items }).then(({ data }) => data);
+
+export const addAdminOrderNote = (orderId, message) =>
+  client.post(`/admin/orders/${orderId}/notes`, { message }).then(({ data }) => data);
+
+export const addOwnerOrderNote = (orderId, message) =>
+  client.post(`/owner/orders/${orderId}/notes`, { message }).then(({ data }) => data);
+
+export const setOwnerProductActive = (productId, active) =>
+  client.patch(`/owner/products/${productId}/active`, { active }).then(({ data }) => data);
 
 export const getProxyOrders = () =>
   client.get('/admin/proxy-orders').then(({ data }) => data);

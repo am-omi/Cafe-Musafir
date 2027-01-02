@@ -15,6 +15,7 @@ router.get('/products', productController.listActiveProducts);
 
 router.post('/orders', orderController.placeOrder);
 router.get('/orders/current', orderController.getCurrentOrder);
+router.post('/orders/current/notes', orderController.addCustomerNote);
 router.get('/orders/:customerReference', orderController.getOrder);
 router.get('/orders/:customerReference/token.png', orderController.downloadOrderToken);
 

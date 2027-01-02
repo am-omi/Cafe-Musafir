@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { MAX_ITEM_QUANTITY, NOTIFICATION_TYPES, ORDER_ITEM_STATUSES } from '../constants/orders.js';
-import { Counter, Notification, Order, Product, Table } from '../models/index.js';
+import { Admin, Counter, Notification, Order, Owner, Product, Table } from '../models/index.js';
 import { emitToAdmins, emitToCustomer, emitToOwner } from '../sockets/index.js';
 import { getActiveBusinessDate } from './businessDayService.js';
 import { escapeRegex } from '../utils/escapeRegex.js';
@@ -15,6 +15,7 @@ const MAX_UPDATE_ATTEMPTS = 10;
 const MAX_SESSION_TOKENS = 5;
 const ORDER_LIST_LIMIT = 500;
 const REQUEST_KEY_PATTERN = /^[a-zA-Z0-9_-]{16,64}$/;
+const MAX_NOTE_LENGTH = 500;
 
 // Written to also cover orders saved before bills could be closed.
 const VIEW_FILTERS = {
@@ -97,7 +98,15 @@ async function findRepeatedRequest(idempotencyKey, sessionToken) {
 }
 
 /** Adds items to the customer's open order. Returns null if it closed in the meantime. */
-async function addToRunningOrder(sessionToken, { table, items, idempotencyKey }) {
+function normalizeNote(note) {
+  if (note === undefined || note === null || note === '') return '';
+  if (typeof note !== 'string' || note.trim().length > MAX_NOTE_LENGTH) {
+    throw new HttpError(400, `Order notes must be ${MAX_NOTE_LENGTH} characters or fewer.`);
+  }
+  return note.trim();
+}
+
+async function addToRunningOrder(sessionToken, { table, items, idempotencyKey, note }) {
   const running = await findOpenOrderByToken(sessionToken);
   if (!running) return null;
 
@@ -117,6 +126,7 @@ async function addToRunningOrder(sessionToken, { table, items, idempotencyKey })
       items: mergedItems,
       ...calculateBill(mergedItems, current.paidAmount)
     });
+    if (note) current.notes.push({ role: 'customer', authorName: 'Customer', message: note });
     // Update table if provided (for table-based ordering)
     if (table) {
       current.table = table._id;
@@ -132,7 +142,7 @@ async function addToRunningOrder(sessionToken, { table, items, idempotencyKey })
   return order;
 }
 
-async function createOrder({ table, items, idempotencyKey, orderType = 'customer' }) {
+async function createOrder({ table, items, idempotencyKey, orderType = 'customer', note = '' }) {
   const sessionToken = orderType === 'customer' ? createSessionToken() : null;
   for (let attempt = 0; attempt < MAX_TOKEN_ATTEMPTS; attempt += 1) {
     try {
@@ -142,6 +152,7 @@ async function createOrder({ table, items, idempotencyKey, orderType = 'customer
         businessDate: await getActiveBusinessDate(),
         ...(table && { table: table._id, tableName: table.name, tableNumber: table.number }),
         items,
+        ...(note && { notes: [{ role: 'customer', authorName: 'Customer', message: note }] }),
         ...calculateBill(items),
         customerReference: crypto.randomBytes(24).toString('hex'),
         ...(sessionToken && { sessionTokenHashes: [hashSessionToken(sessionToken)] }),
@@ -163,8 +174,9 @@ async function createOrder({ table, items, idempotencyKey, orderType = 'customer
 }
 
 /** Adds to the customer's open order, or starts a new order and session. */
-export async function placeOrder({ qrIdentifier, items: cartItems, idempotencyKey }, sessionToken) {
+export async function placeOrder({ qrIdentifier, items: cartItems, idempotencyKey, note: rawNote }, sessionToken) {
   if (!Array.isArray(cartItems) || cartItems.length === 0) throw new HttpError(400, 'Cart is empty');
+  const note = normalizeNote(rawNote);
   if (idempotencyKey) {
     if (typeof idempotencyKey !== 'string' || !REQUEST_KEY_PATTERN.test(idempotencyKey)) {
       throw new HttpError(400, 'Invalid request key');
@@ -183,9 +195,55 @@ export async function placeOrder({ qrIdentifier, items: cartItems, idempotencyKe
   const productsById = await loadCartProducts(cartItems);
   const items = mergeItems(cartItems.map((cartItem) => createItemSnapshot(cartItem, productsById)));
 
-  const runningOrder = await addToRunningOrder(sessionToken, { table, items, idempotencyKey });
+  const runningOrder = await addToRunningOrder(sessionToken, { table, items, idempotencyKey, note });
   if (runningOrder) return { order: runningOrder, created: false };
-  return createOrder({ table, items, idempotencyKey });
+  return createOrder({ table, items, idempotencyKey, note });
+}
+
+export async function addItemsToOrder(orderId, cartItems) {
+  if (!Array.isArray(cartItems) || cartItems.length === 0) throw new HttpError(400, 'Cart is empty');
+  const productsById = await loadCartProducts(cartItems);
+  const items = mergeItems(cartItems.map((cartItem) => createItemSnapshot(cartItem, productsById)));
+  const order = await updateOrder(orderId, (current) => {
+    if (current.orderStatus !== 'open' || current.status === 'cancelled') {
+      throw new HttpError(409, 'Items can only be added to an open order.');
+    }
+    const mergedItems = mergeItems([...current.items.map((item) => item.toObject()), ...items]);
+    current.set({
+      items: mergedItems,
+      ...calculateBill(mergedItems, current.paidAmount),
+      status: getAggregateOrderStatus(mergedItems)
+    });
+  });
+  emitOrderChanges(order);
+  return order;
+}
+
+export async function appendOrderNote(orderId, message, author) {
+  const note = normalizeNote(message);
+  if (!note) throw new HttpError(400, 'A note is required.');
+  const order = await updateOrder(orderId, async (current) => {
+    if (current.orderStatus !== 'open' || current.status === 'cancelled') {
+      throw new HttpError(409, 'Notes can only be added to an open order.');
+    }
+    if (author.role === 'owner'
+      && !current.items.some((item) => String(item.owner) === String(author.id))) {
+      throw new HttpError(404, 'Order not found.');
+    }
+    const authorRecord = author.role === 'admin'
+      ? await Admin.findById(author.id).select('name')
+      : author.role === 'owner'
+        ? await Owner.findById(author.id).select('name')
+        : null;
+    if (author.role !== 'customer' && !authorRecord) throw new HttpError(404, 'User not found.');
+    current.notes.push({
+      role: author.role,
+      authorName: authorRecord?.name || 'Customer',
+      message: note
+    });
+  });
+  emitOrderChanges(order);
+  return order;
 }
 
 export async function createProxyOrder({ items: cartItems, tableId } = {}) {
@@ -226,7 +284,7 @@ export async function getOrderById(id, fields = '') {
 export async function updateOrder(id, applyChange, fields) {
   for (let attempt = 0; attempt < MAX_UPDATE_ATTEMPTS; attempt += 1) {
     const order = await getOrderById(id, fields);
-    applyChange(order);
+    await applyChange(order);
     try {
       return await order.save();
     } catch (error) {
@@ -236,7 +294,7 @@ export async function updateOrder(id, applyChange, fields) {
   throw new HttpError(409, 'This order is being updated by someone else. Please try again.');
 }
 
-export function listOrders({ status, table, search, owner, view, orderType }) {
+export function listOrders({ status, table, search, owner, view, orderType, paymentStatus }) {
   const filter = {};
   if (orderType) {
     if (!['customer', 'proxy'].includes(orderType)) throw new HttpError(400, 'Invalid order type.');
@@ -247,6 +305,11 @@ export function listOrders({ status, table, search, owner, view, orderType }) {
     filter.$and = [VIEW_FILTERS[view]];
   }
   if (status) filter.status = status;
+  if (paymentStatus) {
+    if (paymentStatus === 'due') filter.paymentStatus = { $in: ['unpaid', 'partially_paid'] };
+    else if (['unpaid', 'partially_paid', 'paid'].includes(paymentStatus)) filter.paymentStatus = paymentStatus;
+    else throw new HttpError(400, 'Invalid payment status filter.');
+  }
   if (table) filter.tableNumber = table;
   if (search) filter.tokenNumber = { $regex: escapeRegex(String(search).trim().replace(/^#/, '')), $options: 'i' };
   if (owner) {
